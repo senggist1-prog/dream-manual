@@ -108,6 +108,31 @@
         @media print{.sidebar,.top-bar,.mobile-toggle{display:none}.main{margin-left:0}.section{display:block!important;page-break-before:always}.section:first-child{page-break-before:avoid}}
         .ext-link{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--point-soft);color:var(--point);border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;margin:4px 4px 4px 0;transition:background .2s}
         .ext-link:hover{background:#dbeafe}
+        /* CEO 성장시스템 */
+        .calc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0}
+        .calc-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569}
+        .calc-grid label small{font-weight:400;color:#94a3b8}
+        .calc-grid input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;color:var(--text);background:#fff;outline:none}
+        .calc-grid input:focus{border-color:var(--point)}
+        .calc-result{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-size:14px;color:#334155;line-height:1.9}
+        .calc-result b{color:var(--point)}
+        .calc-result .warn{color:#b45309}
+        .calc-result .big{font-size:20px;font-weight:700;color:var(--text)}
+        .btn{background:var(--point);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer}
+        .btn:hover{background:#1d4ed8}
+        .btn-ghost{background:#f1f5f9;color:#475569}
+        .btn-ghost:hover{background:#e2e8f0}
+        .bar{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:4px 0 12px}
+        .bar>i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#2563eb);border-radius:999px}
+        .org-ceo{background:#1a1f36;color:#fff;border-radius:12px;padding:14px 18px;text-align:center;font-weight:600;font-size:14px;margin-bottom:14px}
+        .org-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+        .org-col{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+        .org-col h4{font-size:13px;color:var(--point);margin-bottom:8px}
+        .org-col ul{list-style:none;padding:0;margin:0}
+        .org-col li{font-size:13px;color:#475569;padding:4px 0;border-bottom:1px dashed #e5e7eb}
+        .org-col li:last-child{border-bottom:none}
+        .check-box label{line-height:1.6}
+        .section a{color:var(--point)}
     </style>
 </head>
 <body>
@@ -115,7 +140,7 @@
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
         <h1>드림금융컨설팅</h1>
-        <p>업무메뉴얼 v2.0</p>
+        <p>업무메뉴얼 v2.1</p>
     </div>
     <nav class="sidebar-nav">
         <div class="nav-category">
@@ -206,6 +231,20 @@
         </div>
         <div class="nav-category">
             <div class="nav-category-title" onclick="toggleCategory(this)">
+                <span class="nav-category-icon">🚀</span> CEO 성장시스템 <span class="nav-category-arrow">▶</span>
+            </div>
+            <div class="nav-sub-list">
+                <div class="nav-sub-item" onclick="showSection('ceo-goal')">목표 설계 · 20억 역산</div>
+                <div class="nav-sub-item" onclick="showSection('ceo-time')">시간 경영 · 위임 기준</div>
+                <div class="nav-sub-item" onclick="showSection('ceo-team')">전문가 팀 구성</div>
+                <div class="nav-sub-item" onclick="showSection('ceo-assistant')">비서 업무 확장 · AI</div>
+                <div class="nav-sub-item" onclick="showSection('ceo-org')">조직 성장 엔진</div>
+                <div class="nav-sub-item" onclick="showSection('ceo-kpi')">KPI 대시보드</div>
+                <div class="nav-sub-item" onclick="showSection('ceo-roadmap')">로드맵 · 90일 플랜</div>
+            </div>
+        </div>
+        <div class="nav-category">
+            <div class="nav-category-title" onclick="toggleCategory(this)">
                 <span class="nav-category-icon">📂</span> 자료실 <span class="nav-category-arrow">▶</span>
             </div>
             <div class="nav-sub-list">
@@ -271,6 +310,11 @@
                     <div class="home-card-icon icon-gray">📌</div>
                     <h3>회사 규정</h3>
                     <p>컴플라이언스, 윤리규정, 개인정보보호</p>
+                </div>
+                <div class="home-card" onclick="showSection('ceo-goal')">
+                    <div class="home-card-icon icon-orange">🚀</div>
+                    <h3>CEO 성장시스템</h3>
+                    <p>20억 역산, 시간 경영, 전문가 팀, 조직 성장, KPI, 90일 플랜</p>
                 </div>
                 <div class="home-card" onclick="showSection('lib-forms')">
                     <div class="home-card-icon icon-purple">📂</div>
@@ -2501,6 +2545,412 @@
         </div>
 
 
+        <!-- ===================== CEO 성장시스템 ===================== -->
+        <div class="section" id="section-ceo-goal">
+            <h2 class="section-title">목표 설계 · 20억 역산</h2>
+            <p class="section-desc">연봉 20억을 "개인 월납 + 조직 월납"으로 쪼개고, 지금 위치와의 격차·필요 성장률을 숫자로 확인합니다.</p>
+
+            <div class="summary-box">
+                <h3>🎯 나의 북극성 지표</h3>
+                <ul>
+                    <li><strong>개인 월납보험료</strong>: 현재 150만원 → 목표 <strong>1,000만원</strong> (약 6.7배)</li>
+                    <li><strong>조직 월납보험료</strong>: 현재 800만원 → 목표 <strong>5,000만원</strong> (약 6.3배)</li>
+                    <li><strong>최종 목표</strong>: 연봉 20억 · 보험대리점 대표</li>
+                    <li>핵심 원칙: 개인 생산은 <strong>고액·고단가</strong>로, 조직 생산은 <strong>리더 레버리지</strong>로 키운다.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>🧮 20억 역산 계산기</h3>
+                <p>아래 수수료율은 <strong>가정치</strong>입니다. 반드시 소속 보험사·GA의 실제 수수료 지급표(환산율, 분급·환수 조건)로 바꿔서 계산하세요.</p>
+                <div class="calc-grid">
+                    <label>목표 연봉(억원)<input type="number" id="g-target" value="20" step="0.5" oninput="calcGoal()"></label>
+                    <label>비용 비율(%) <small>인건비·운영비 등, 순수익 기준이면 입력</small><input type="number" id="g-cost" value="0" oninput="calcGoal()"></label>
+                    <label>개인 월납 현재(만원)<input type="number" id="g-p-now" value="150" oninput="calcGoal()"></label>
+                    <label>개인 월납 목표(만원)<input type="number" id="g-p-goal" value="1000" oninput="calcGoal()"></label>
+                    <label>조직 월납 현재(만원)<input type="number" id="g-o-now" value="800" oninput="calcGoal()"></label>
+                    <label>조직 월납 목표(만원)<input type="number" id="g-o-goal" value="5000" oninput="calcGoal()"></label>
+                    <label>개인 수수료율(환산율 %) <small>가정치</small><input type="number" id="g-p-rate" value="800" oninput="calcGoal()"></label>
+                    <label>조직 수수료율(오버라이드·대리점 마진 %) <small>가정치</small><input type="number" id="g-o-rate" value="175" oninput="calcGoal()"></label>
+                    <label>수수료 실수령 반영률(%) <small>유지율·환수 반영</small><input type="number" id="g-eff" value="100" oninput="calcGoal()"></label>
+                    <label>달성 기간(개월)<input type="number" id="g-months" value="36" oninput="calcGoal()"></label>
+                </div>
+                <div class="calc-result" id="g-result"></div>
+            </div>
+
+            <div class="notice notice-warning">
+                ⚠️ <div>수수료는 회사·상품·납입기간·차수(1~3차년도 분급)에 따라 크게 다르고, 유지율이 낮으면 환수됩니다. 이 계산기는 방향을 잡는 용도이며 확정 소득이 아닙니다.
+                "20억"을 <strong>총수수료 수입</strong>으로 볼지 <strong>비용 차감 후 순수익</strong>으로 볼지 먼저 정의하세요. 순수익 기준이면 위 '비용 비율'을 입력해 필요한 매출을 확인합니다.</div>
+            </div>
+
+            <div class="card">
+                <h3>🧱 개인 월납 1,000만원은 어떻게 만들어지나</h3>
+                <p>같은 1,000만원도 <strong>건당 월납(단가)</strong>에 따라 필요한 활동량이 6배 이상 달라집니다.</p>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>건당 평균 월납</th><th>월 필요 계약</th><th>주당 필요 계약</th><th>의미</th></tr></thead>
+                    <tbody>
+                        <tr><td>20만원</td><td>50건</td><td>약 12건</td><td>일반 개인 보장성 중심 — 시간이 버티지 못함</td></tr>
+                        <tr><td>50만원</td><td>20건</td><td>약 5건</td><td>가족 단위·맞벌이·자영업자 중심</td></tr>
+                        <tr><td>100만원</td><td>10건</td><td>약 2~3건</td><td>법인·CEO·고소득 전문직 중심</td></tr>
+                        <tr><td>150만원 이상</td><td>7건 이하</td><td>주 2건 이하</td><td>법인 정기·가업승계·자산가 플랜 중심</td></tr>
+                    </tbody>
+                </table></div>
+                <div class="notice notice-info">💡 결론: 시간당 가치가 높은 <strong>법인/CEO/자산가·전문직 시장</strong>으로 단가를 올리고, 일반 개인 시장은 팀원·DB 시스템에 넘기는 구조가 필요합니다.</div>
+            </div>
+        </div>
+
+        <div class="section" id="section-ceo-time">
+            <h2 class="section-title">시간 경영 · 위임 기준</h2>
+            <p class="section-desc">연봉 20억을 만들려면 "열심히"가 아니라 "내 시간이 가장 비싼 일에만 쓰는 구조"가 필요합니다.</p>
+
+            <div class="summary-box">
+                <h3>⏱ 내 시간의 가치</h3>
+                <ul>
+                    <li>20억 ÷ 연 2,000시간(주 40시간 × 50주) = <strong>시간당 약 100만원</strong></li>
+                    <li>시간당 100만원어치 결과를 못 내는 일은 <strong>위임 · 자동화 · 제거</strong> 대상입니다.</li>
+                    <li>내가 직접 할 일은 4가지뿐: <strong>고액 클로징 · 핵심 소개자 관계 · 리더 육성/면담 · 전략과 채용 최종 결정</strong></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>📅 CEO 주간 시간 블록 (권장안)</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>블록</th><th>비중</th><th>내용</th><th>지킬 규칙</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-red">매출 블록</span></td><td>40%</td><td>고액 상담, 법인/CEO 미팅, 클로징, 핵심 소개자 관리</td><td>오전 딥워크 시간대 고정, 비서가 상담자료 전날 준비</td></tr>
+                        <tr><td><span class="badge badge-blue">조직 블록</span></td><td>30%</td><td>리더 1:1, 신인 동행, 면접·리크루팅, 교육</td><td>리더 1:1은 주 1회 고정, 팀원 직접 관리 금지(리더를 통해)</td></tr>
+                        <tr><td><span class="badge badge-purple">전략·학습</span></td><td>10%</td><td>KPI 리뷰, 상품·세제·법인 공부, 파트너 미팅</td><td>매주 월요일 첫 블록 = 주간 KPI 리뷰</td></tr>
+                        <tr><td><span class="badge badge-orange">승인·관리</span></td><td>10%</td><td>비서·매니저 보고 확인, 결재, 예외 상황 처리</td><td>하루 2번(점심 전·퇴근 전)에 몰아서 처리</td></tr>
+                        <tr><td><span class="badge badge-green">회복</span></td><td>10%</td><td>운동, 가족, 휴식</td><td>번아웃 방지 — 장기전이므로 일정에 먼저 넣기</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="card">
+                <h3>🔀 업무 4분류: 내가 / 위임 / 자동화 / 제거</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>분류</th><th>대상 업무 예시</th><th>담당</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-red">직접(Do)</span></td><td>고액·법인 클로징, 핵심 소개자 관계, 리더 면담, 채용 최종 면접, 연간 전략</td><td>나</td></tr>
+                        <tr><td><span class="badge badge-blue">위임(Delegate)</span></td><td>서류정리, 청약서류 점검, 상담자료 제작, 보험금 청구 접수, 일정 조율, SNS·콘텐츠 게시</td><td>비서·계약관리·마케팅 담당</td></tr>
+                        <tr><td><span class="badge badge-green">자동화(Automate)</span></td><td>생일·갱신·만기 알림, 후속 문자, 상담 전 고객 브리프, 주간 KPI 리포트, 회의록</td><td>CRM·AI·템플릿</td></tr>
+                        <tr><td><span class="badge badge-orange">제거(Delete)</span></td><td>저단가·저확률 상담, 목적 없는 회의, 장거리 이동 상담(비대면으로 전환)</td><td>일정에서 삭제</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="card">
+                <h3>🔁 일일 운영 리듬</h3>
+                <div class="process-flow">
+                    <span class="process-step">아침 15분 일정·브리프 확인</span><span class="process-arrow">→</span>
+                    <span class="process-step">오전 매출 블록</span><span class="process-arrow">→</span>
+                    <span class="process-step">점심 전 승인 처리</span><span class="process-arrow">→</span>
+                    <span class="process-step">오후 조직/미팅</span><span class="process-arrow">→</span>
+                    <span class="process-step">퇴근 전 10분 KPI 입력</span><span class="process-arrow">→</span>
+                    <span class="process-step">내일 상담자료 비서 전달</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="section-ceo-team">
+            <h2 class="section-title">전문가 팀 구성</h2>
+            <p class="section-desc">모든 분야를 내가 잘할 수는 없습니다. 각 분야 전문가를 "직원 / 리더 / 제휴 파트너" 세 가지 형태로 붙입니다.</p>
+
+            <div class="card">
+                <h3>🏢 조직 구조 (목표 상태)</h3>
+                <div class="org-tree">
+                    <div class="org-ceo">대표 (나) — 고액 영업 · 리더 육성 · 전략</div>
+                    <div class="org-cols">
+                        <div class="org-col">
+                            <h4>영업 라인</h4>
+                            <ul>
+                                <li>영업지원 비서 <small>(현재 보유)</small></li>
+                                <li>계약관리·유지 담당</li>
+                                <li>고객 케어(보험금·갱신) 담당</li>
+                            </ul>
+                        </div>
+                        <div class="org-col">
+                            <h4>조직·리더 라인</h4>
+                            <ul>
+                                <li>리크루팅·교육 매니저</li>
+                                <li>팀장(리더) 3~6명</li>
+                                <li>신인 멘토</li>
+                            </ul>
+                        </div>
+                        <div class="org-col">
+                            <h4>전문가 풀 (제휴 포함)</h4>
+                            <ul>
+                                <li>세무사 (법인·상속·증여)</li>
+                                <li>변호사·법무사 (가업승계·유언)</li>
+                                <li>손해사정사 (보험금 분쟁)</li>
+                                <li>언더라이팅·유병자 전문가</li>
+                            </ul>
+                        </div>
+                        <div class="org-col">
+                            <h4>운영 지원</h4>
+                            <ul>
+                                <li>컴플라이언스·품질관리</li>
+                                <li>경영관리·수수료 정산</li>
+                                <li>마케팅·DB 소싱</li>
+                                <li>IT·자동화(CRM·AI)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>👥 역할별 정의 · 도입 시점 · KPI</h3>
+                <p>도입 시점은 <strong>조직 월납 기준 권장안</strong>입니다. 현재 조직(800만원) 상황에 맞춰 조정하세요.</p>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>역할</th><th>핵심 업무</th><th>형태</th><th>도입 시점</th><th>핵심 KPI</th></tr></thead>
+                    <tbody>
+                        <tr><td>영업지원 비서</td><td>서류정리, 상담자료 준비, 보험금 청구 접수</td><td>직원(보유)</td><td>현재</td><td>상담자료 전일 준비율, 서류 오류율</td></tr>
+                        <tr><td>계약관리·유지 담당</td><td>청약 서류 점검, 첫 보험료·자동이체 확인, 13·25회차 유지관리, 실효 방지</td><td>직원</td><td>월납 1,500만~</td><td>13회차·25회차 유지율, 청약 반려율</td></tr>
+                        <tr><td>마케팅·DB 담당</td><td>콘텐츠·블로그·영상, 광고 DB, 소개 이벤트 운영</td><td>직원/외주</td><td>월납 1,500만~</td><td>월 신규 상담 DB 수, DB당 계약 전환율</td></tr>
+                        <tr><td>리크루팅·교육 매니저</td><td>채용 퍼널, 면접 일정, 신인 교육·동행 관리</td><td>직원</td><td>월납 2,000만~</td><td>월 면접 수, 신인 정착률(3·6개월)</td></tr>
+                        <tr><td>팀장(리더)</td><td>팀원 관리, 팀 생산·유지, 후배 육성</td><td>리더(내부 승급)</td><td>지금부터 육성</td><td>팀 월납, 팀원 활동률, 팀 정착률</td></tr>
+                        <tr><td>법인·CEO플랜 전문가</td><td>법인 보험 설계, 가업승계, 퇴직금·경영인 정기보험 구조</td><td>제휴(세무사 등) + 내부 학습</td><td>지금부터</td><td>월 법인 상담 수, 건당 월납</td></tr>
+                        <tr><td>손해사정·보험금 전문가</td><td>복잡한 보험금 청구·분쟁 자문, 고객 신뢰 확보</td><td>제휴(손해사정법인)</td><td>지금부터</td><td>청구 처리 기간, 고객 소개 발생 수</td></tr>
+                        <tr><td>언더라이팅 전문가</td><td>유병자·고령·직업 위험 건 인수 가능성 사전 진단</td><td>내부 1명 육성 또는 제휴</td><td>월납 2,500만~</td><td>인수 거절/조건부 비율, 재심사 성공률</td></tr>
+                        <tr><td>컴플라이언스·품질관리</td><td>불완전판매 방지, 승환 점검, 녹취·서류 점검, 민원 대응</td><td>직원</td><td>월납 3,000만~ (그전엔 대표 직접 점검)</td><td>민원 건수, 불완전판매·승환 적발 0건</td></tr>
+                        <tr><td>경영관리·정산</td><td>수수료 정산, 인건비·세무, 법인 회계, 환수 관리</td><td>직원 + 세무사 기장</td><td>월납 3,000만~</td><td>정산 정확도, 환수 예측 오차</td></tr>
+                        <tr><td>IT·자동화</td><td>CRM·고객 DB, 알림 자동화, AI 업무 템플릿</td><td>외주/직원</td><td>월납 1,500만~</td><td>수작업 시간 감소율</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="mistake-box">
+                <h3>⚠️ 전문가 팀 구성 시 주의</h3>
+                <ul>
+                    <li>세무사·변호사 등 자격사와 소개료·수수료를 주고받는 구조는 <strong>관련 법령상 제한</strong>이 있을 수 있습니다. 제휴 전 컴플라이언스 확인이 필요합니다.</li>
+                    <li>전문가는 "내 영업 보조"가 아니라 <strong>고객 문제 해결 파트너</strong>로 설계해야 오래 갑니다.</li>
+                    <li>직원 채용은 매출이 먼저 오르고 나서가 아니라 <strong>병목이 생기기 직전</strong>에 합니다. 단, 고정비가 감당 가능한지 6개월 현금흐름으로 확인하세요.</li>
+                    <li>보험대리점 대표가 되려면 <strong>법인보험대리점 등록 요건</strong>(전문인력·자본금·등록 절차 등)을 금융감독원·보험협회 기준으로 미리 확인해야 합니다.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section" id="section-ceo-assistant">
+            <h2 class="section-title">비서 업무 확장 · AI 활용</h2>
+            <p class="section-desc">현재 비서의 업무(서류정리 · 상담자료 준비 · 보험금 청구)를 3단계로 확장해 내 시간을 매주 10시간 이상 되찾습니다.</p>
+
+            <div class="card">
+                <h3>📈 비서 역할 3단계 확장</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>단계</th><th>업무</th><th>내가 되찾는 시간</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-blue">Lv.1 현재</span></td><td>서류정리, 상담자료 준비, 보험금 청구 접수</td><td>기준선</td></tr>
+                        <tr><td><span class="badge badge-green">Lv.2 운영</span></td><td>일정·상담 예약 관리, 상담 전 고객 브리프 작성, 청약 서류 사전 점검, 갱신·생일·만기 알림, 소개 요청 후속 연락</td><td>주 5~7시간</td></tr>
+                        <tr><td><span class="badge badge-orange">Lv.3 성장</span></td><td>KPI 취합·주간 리포트, 신인 온보딩 서류, 면접 일정, 콘텐츠 게시, 파트너(세무사 등) 일정 조율</td><td>주 10시간 이상</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="card">
+                <h3>📝 SOP(표준 업무 절차) 만들기</h3>
+                <p>비서·직원이 바뀌어도 업무가 돌아가려면 반복 업무를 문서화해야 합니다. 아래 순서로 한 업무당 1페이지씩 만드세요.</p>
+                <div class="process-flow">
+                    <span class="process-step">업무 이름</span><span class="process-arrow">→</span>
+                    <span class="process-step">트리거(언제 시작?)</span><span class="process-arrow">→</span>
+                    <span class="process-step">단계별 체크리스트</span><span class="process-arrow">→</span>
+                    <span class="process-step">완료 기준</span><span class="process-arrow">→</span>
+                    <span class="process-step">예외·에스컬레이션</span>
+                </div>
+                <p><strong>우선 문서화할 SOP 5개</strong></p>
+                <ul>
+                    <li>상담 전날: 고객 브리프 + 상담자료 패키지 준비</li>
+                    <li>청약 직후: 서류 점검 → 보험사 접수 → 첫 보험료 확인</li>
+                    <li>보험금 청구: 고객 안내 → 서류 수집 → 접수 → 진행 확인</li>
+                    <li>계약 후 30일·6개월·12개월: 케어 연락 + 소개 요청</li>
+                    <li>신인 입사: 서류 → 시스템 세팅 → 첫 주 교육 일정</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>🤖 AI 활용 포인트</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>업무</th><th>AI 활용 방법</th><th>사람이 확인할 것</th></tr></thead>
+                    <tbody>
+                        <tr><td>상담자료·제안서 초안</td><td>고객 유형별 설명 문구·비교표 초안 생성</td><td>상품 내용·수치 정확성, 약관 일치</td></tr>
+                        <tr><td>상담 전 브리프</td><td>이전 상담 메모를 요약해 핵심 쟁점 3줄 정리</td><td>누락된 고객 상황</td></tr>
+                        <tr><td>후속 메시지·콘텐츠</td><td>문자·카톡·블로그 초안, 소개 요청 문구 변주</td><td>과장·단정 표현(보험 광고 심의 기준)</td></tr>
+                        <tr><td>회의·상담 기록</td><td>녹음 동의 후 요약·액션아이템 정리</td><td>동의 여부, 민감정보 포함 여부</td></tr>
+                        <tr><td>KPI 리포트</td><td>월별 숫자를 넣으면 추세·병목 요약</td><td>숫자 입력 오류</td></tr>
+                        <tr><td>교육 콘텐츠</td><td>신인 교육 문답, 롤플레이 상대 역할</td><td>법규·상품 최신성</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="notice notice-warning">
+                ⚠️ <div><strong>개인정보 주의:</strong> 주민등록번호·병력·계좌번호 등 고객 식별·민감정보는 외부 AI 서비스에 입력하지 마세요. 이름은 가명(예: A고객)으로, 수치만 남겨서 사용하고 회사 정보보호 규정을 먼저 확인하세요.
+                (<a href="#" onclick="showSection('rule-privacy');return false;">개인정보보호 규정 보기</a>)</div>
+            </div>
+            <div class="notice notice-info">
+                💡 <div><strong>보험금 청구 업무 범위:</strong> 비서의 청구 지원은 안내·서류 수집·접수 보조 범위에서 운영하고, 손해액·보험금 산정 등 <strong>손해사정 영역</strong>은 자격(손해사정사)이 필요할 수 있습니다. 위임장·동의서 절차는 회사 규정에 맞춰 정하세요.
+                (<a href="#" onclick="showSection('work-claim');return false;">보험금 청구 가이드</a>)</div>
+            </div>
+        </div>
+
+        <div class="section" id="section-ceo-org">
+            <h2 class="section-title">조직 성장 엔진</h2>
+            <p class="section-desc">조직 월납 800만 → 5,000만원. 필요한 활동 설계사 수, 채용 인원, 리더 수를 역산하고 리크루팅-정착-리더 승급 루프를 설계합니다.</p>
+
+            <div class="card">
+                <h3>🧮 조직 규모 역산 계산기</h3>
+                <p>입력값은 <strong>가정치</strong>입니다. 우리 조직의 실제 평균 생산·정착률로 바꿔 보세요. (조직 월납은 본인 제외 산하 설계사 합계 기준)</p>
+                <div class="calc-grid">
+                    <label>조직 월납 목표(만원)<input type="number" id="o-goal" value="5000" oninput="calcOrg()"></label>
+                    <label>조직 월납 현재(만원)<input type="number" id="o-now" value="800" oninput="calcOrg()"></label>
+                    <label>활동 설계사 1인 평균 월납(만원)<input type="number" id="o-avg" value="80" oninput="calcOrg()"></label>
+                    <label>신인 정착률(%) <small>입사 후 6개월 생존</small><input type="number" id="o-settle" value="40" oninput="calcOrg()"></label>
+                    <label>리더 1명당 팀원 수<input type="number" id="o-span" value="8" oninput="calcOrg()"></label>
+                    <label>달성 기간(개월)<input type="number" id="o-months" value="36" oninput="calcOrg()"></label>
+                </div>
+                <div class="calc-result" id="o-result"></div>
+            </div>
+
+            <div class="card">
+                <h3>🔄 조직 성장 루프</h3>
+                <div class="process-flow">
+                    <span class="process-step">리크루팅</span><span class="process-arrow">→</span>
+                    <span class="process-step">입사·온보딩</span><span class="process-arrow">→</span>
+                    <span class="process-step">90일 집중 교육·동행</span><span class="process-arrow">→</span>
+                    <span class="process-step">첫 계약·정착</span><span class="process-arrow">→</span>
+                    <span class="process-step">핵심 인재 리더 승급</span><span class="process-arrow">→</span>
+                    <span class="process-step">리더가 다시 리크루팅</span>
+                </div>
+                <p>조직 5,000만원의 열쇠는 <strong>내가 모든 신인을 키우는 것</strong>이 아니라 <strong>리더가 리더를 키우는 구조</strong>를 만드는 것입니다.</p>
+            </div>
+
+            <div class="card">
+                <h3>🪜 리더 육성 단계</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>단계</th><th>기준(예시)</th><th>대표가 해줄 일</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-blue">후보</span></td><td>6개월 이상 정착, 월 생산 꾸준, 후배에게 도움 주는 성향</td><td>월 1회 면담, 고객 동행 기회 부여</td></tr>
+                        <tr><td><span class="badge badge-green">팀장 1기</span></td><td>팀원 3~5명, 팀 월납 목표 설정</td><td>주 1회 1:1, 팀 운영 SOP 제공</td></tr>
+                        <tr><td><span class="badge badge-orange">팀장 2기</span></td><td>팀원 8명 이상, 팀 정착률 관리</td><td>리크루팅·교육 권한 위임</td></tr>
+                        <tr><td><span class="badge badge-purple">사업단장</span></td><td>팀장을 키워낸 리더(2세대 형성)</td><td>수익 구조·경영 정보 공유</td></tr>
+                    </tbody>
+                </table></div>
+                <div class="notice notice-info">💡 실제 승급 기준과 수수료는 <a href="#" onclick="showSection('reward-promotion');return false;">승급 기준</a>·<a href="#" onclick="showSection('reward-commission');return false;">수수료 체계</a> 페이지의 회사 규정을 우선합니다.</div>
+            </div>
+
+            <div class="mistake-box">
+                <h3>🚫 성장의 방어선 (품질 KPI)</h3>
+                <ul>
+                    <li>월납 목표만 쫓으면 <strong>승환계약·불완전판매</strong> 위험이 커집니다. 팀 단위로 품질 점검 항목을 정하세요.</li>
+                    <li>신인의 단기 성과를 위해 지인 영업에만 의존하게 하면 6개월 내 이탈합니다. DB·TA·AP 등 <strong>시스템 영업</strong>을 같이 교육하세요.</li>
+                    <li>수수료 환수가 조직 현금흐름을 흔들 수 있으니 유지율을 매월 점검하세요.</li>
+                </ul>
+                <p style="margin-top:10px"><a href="#" onclick="showSection('rule-compliance');return false;">컴플라이언스 규정 보기</a></p>
+            </div>
+        </div>
+
+        <div class="section" id="section-ceo-kpi">
+            <h2 class="section-title">KPI 대시보드 · 운영 리듬</h2>
+            <p class="section-desc">숫자로 관리하지 않는 목표는 꿈에 그칩니다. 월 1회 기록하고 주 1회 리뷰합니다.</p>
+
+            <div class="card">
+                <h3>📊 월별 KPI 기록 · 목표 대비 진행률</h3>
+                <p>입력한 데이터는 <strong>이 브라우저(기기)에만 저장</strong>됩니다. 다른 기기에서는 보이지 않으니 월말에 백업(복사)해 두세요. 고객 개인정보는 입력하지 마세요.</p>
+                <div class="calc-grid">
+                    <label>월<input type="month" id="k-month"></label>
+                    <label>개인 월납(만원)<input type="number" id="k-p" placeholder="예: 150"></label>
+                    <label>조직 월납(만원)<input type="number" id="k-o" placeholder="예: 800"></label>
+                    <label>신규 면접·리크루팅(명)<input type="number" id="k-r" placeholder="예: 5"></label>
+                </div>
+                <div style="margin:12px 0"><button class="btn" onclick="addKpi()">기록 추가</button> <button class="btn btn-ghost" onclick="clearKpi()">전체 삭제</button></div>
+                <div id="k-progress"></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>월</th><th>개인 월납</th><th>조직 월납</th><th>면접·리크루팅</th><th></th></tr></thead>
+                    <tbody id="k-body"></tbody>
+                </table></div>
+                <p style="font-size:12px;color:#94a3b8;margin-top:8px">목표 월납은 <strong>목표 설계</strong> 페이지의 입력값(개인 1,000 / 조직 5,000)을 따릅니다.</p>
+            </div>
+
+            <div class="card">
+                <h3>📌 핵심 지표 세트</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>구분</th><th>지표</th><th>주기</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-red">개인 영업</span></td><td>고액 상담 수, 계약 건수, 건당 월납, 소개 발생 수, 클로징 비율</td><td>주간</td></tr>
+                        <tr><td><span class="badge badge-blue">조직</span></td><td>활동 설계사 수, 1인 평균 월납, 신규 입사, 6개월 정착률, 팀장 수</td><td>월간</td></tr>
+                        <tr><td><span class="badge badge-green">품질</span></td><td>13회차·25회차 유지율, 청약 반려율, 민원 건수, 승환·불완전판매 점검</td><td>월간</td></tr>
+                        <tr><td><span class="badge badge-orange">재무</span></td><td>총 수수료 수입, 환수액, 인건비·운영비 비율, 6개월 현금흐름</td><td>월간</td></tr>
+                        <tr><td><span class="badge badge-purple">시간</span></td><td>매출 블록 시간, 조직 블록 시간, 위임 업무 수, 수작업 시간</td><td>주간</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="card">
+                <h3>🗓 회의 리듬</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>주기</th><th>회의</th><th>시간</th><th>안건</th></tr></thead>
+                    <tbody>
+                        <tr><td>매일</td><td>데일리 스탠드업(비서·직원)</td><td>10분</td><td>오늘 상담·마감, 막힌 것</td></tr>
+                        <tr><td>매주 월</td><td>주간 KPI 리뷰</td><td>60분</td><td>지난주 숫자, 이번 주 3대 목표</td></tr>
+                        <tr><td>매주</td><td>리더 1:1</td><td>리더당 30분</td><td>팀 생산, 팀원 이슈, 다음 승급 후보</td></tr>
+                        <tr><td>매월</td><td>월간 경영 리뷰</td><td>2시간</td><td>목표 대비 격차, 채용·예산, 품질</td></tr>
+                        <tr><td>분기</td><td>전략 점검</td><td>반나절</td><td>로드맵 수정, 전문가 팀 확장 여부</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+
+        <div class="section" id="section-ceo-roadmap">
+            <h2 class="section-title">로드맵 · 90일 액션플랜</h2>
+            <p class="section-desc">3년 로드맵으로 방향을 잡고, 첫 90일에 시스템의 뼈대를 세웁니다. 체크 상태는 이 브라우저에 저장됩니다.</p>
+
+            <div class="card">
+                <h3>🛣 36개월 단계별 마일스톤 (제안안)</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>단계</th><th>기간</th><th>개인 월납</th><th>조직 월납</th><th>핵심 과제</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-blue">1단계 기반</span></td><td>0~6개월</td><td>400만원</td><td>1,500만원</td><td>시간 블록·위임 체계, 고액 시장 전환, 리더 후보 3명, 계약관리 직원</td></tr>
+                        <tr><td><span class="badge badge-green">2단계 확장</span></td><td>6~18개월</td><td>700만원</td><td>3,000만원</td><td>팀장 3~4명, 리크루팅 퍼널 상시화, 법인 전문가 제휴, 컴플라이언스 전담</td></tr>
+                        <tr><td><span class="badge badge-orange">3단계 도약</span></td><td>18~36개월</td><td>1,000만원</td><td>5,000만원</td><td>팀장 6명 이상(2세대 리더), 법인보험대리점 체계 정비, 대표는 전략·고액·리더 육성 집중</td></tr>
+                    </tbody>
+                </table></div>
+                <div class="notice notice-warning">⚠️ 개인·조직 모두 36개월 동안 <strong>월 약 5% 복리 성장</strong>이 필요합니다(24개월이면 월 약 8%). 현재 정착률·평균 생산에 따라 일정은 달라지므로 분기마다 수정하세요.</div>
+            </div>
+
+            <div class="check-box" data-store="ceo-check">
+                <h3>✅ 1~2주차: 현황 진단</h3>
+                <label><input type="checkbox" data-k="w1-1"> 지난 6개월 월납을 고객군·상품군·단가별로 분해했다</label>
+                <label><input type="checkbox" data-k="w1-2"> 2주간 시간 로그를 기록해 시급 100만원 미만 업무를 뽑았다</label>
+                <label><input type="checkbox" data-k="w1-3"> 비서의 현재 업무 3가지를 SOP 1페이지씩으로 문서화했다</label>
+                <label><input type="checkbox" data-k="w1-4"> 소속 보험사·GA의 실제 수수료표로 20억 역산 계산기를 다시 계산했다</label>
+                <label><input type="checkbox" data-k="w1-5"> 월별 KPI 기록을 시작했다</label>
+            </div>
+            <div class="check-box" data-store="ceo-check">
+                <h3>✅ 3~4주차: 시간·위임 세팅</h3>
+                <label><input type="checkbox" data-k="w3-1"> 주간 시간 블록(매출·조직·전략·승인·회복)을 캘린더에 고정했다</label>
+                <label><input type="checkbox" data-k="w3-2"> 위임 가능 업무 10개를 비서에게 이관했다</label>
+                <label><input type="checkbox" data-k="w3-3"> 상담 전날 자료 패키지 SOP를 가동했다</label>
+                <label><input type="checkbox" data-k="w3-4"> 세무사·법무/변호사·손해사정사 후보 각 1~2곳과 미팅했다</label>
+                <label><input type="checkbox" data-k="w3-5"> 현재 개인정보 처리·AI 사용 규칙을 팀에 공지했다</label>
+            </div>
+            <div class="check-box" data-store="ceo-check">
+                <h3>✅ 5~8주차: 매출·조직 엔진 가동</h3>
+                <label><input type="checkbox" data-k="w5-1"> 핵심 고객·소개자 TOP 50 명단과 소개 요청 프로세스를 만들었다</label>
+                <label><input type="checkbox" data-k="w5-2"> 법인/CEO·전문직 대상 상담 프레임(진단 → 제안)을 정리했다</label>
+                <label><input type="checkbox" data-k="w5-3"> 리크루팅 퍼널(소스·면접·입사)을 정하고 주 단위로 돌리기 시작했다</label>
+                <label><input type="checkbox" data-k="w5-4"> 팀장 후보 3명을 정하고 1:1 면담을 시작했다</label>
+                <label><input type="checkbox" data-k="w5-5"> 신인 90일 교육·동행 계획표를 만들었다</label>
+            </div>
+            <div class="check-box" data-store="ceo-check">
+                <h3>✅ 9~12주차: 확장 준비</h3>
+                <label><input type="checkbox" data-k="w9-1"> 계약관리·유지 담당 채용 또는 비서 Lv.2 업무 이관을 완료했다</label>
+                <label><input type="checkbox" data-k="w9-2"> 월간 경영 리뷰를 1회 진행하고 목표 대비 격차를 기록했다</label>
+                <label><input type="checkbox" data-k="w9-3"> 승환·불완전판매 점검 항목을 정해 팀에 적용했다</label>
+                <label><input type="checkbox" data-k="w9-4"> 법인보험대리점 등록 요건과 설립·전환 일정을 확인했다</label>
+                <label><input type="checkbox" data-k="w9-5"> 90일 결과를 바탕으로 다음 분기 목표(개인·조직)를 재설정했다</label>
+            </div>
+            <div class="notice notice-success">✅ <div>90일 후 가장 먼저 봐야 할 지표는 월납이 아니라 <strong>① 내가 되찾은 주당 시간 ② 신규 리크루팅·정착 수 ③ 팀장 후보의 성장</strong>입니다. 이 세 가지가 올라가면 월납은 뒤따라옵니다.</div></div>
+        </div>
+
         <div class="section" id="section-lib-forms">
             <h2 class="section-title">필수 서식</h2>
             <p class="section-desc">업무에 필요한 필수 서식 목록입니다.</p>
@@ -2717,6 +3167,124 @@
     document.getElementById('searchInput').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') searchContent();
     });
+</script>
+<script>
+    Object.assign(sectionNames, {
+        'ceo-goal': 'CEO 성장시스템 > 목표 설계 · 20억 역산',
+        'ceo-time': 'CEO 성장시스템 > 시간 경영 · 위임 기준',
+        'ceo-team': 'CEO 성장시스템 > 전문가 팀 구성',
+        'ceo-assistant': 'CEO 성장시스템 > 비서 업무 확장 · AI 활용',
+        'ceo-org': 'CEO 성장시스템 > 조직 성장 엔진',
+        'ceo-kpi': 'CEO 성장시스템 > KPI 대시보드',
+        'ceo-roadmap': 'CEO 성장시스템 > 로드맵 · 90일 플랜'
+    });
+
+    const $id = id => document.getElementById(id);
+    const val = id => { const v = parseFloat($id(id).value); return isFinite(v) ? v : 0; };
+    const fmtEok = man => {            // 만원 -> "x.xx억" / "x,xxx만원"
+        if (Math.abs(man) >= 10000) return (man / 10000).toFixed(2).replace(/\.?0+$/, '') + '억원';
+        return Math.round(man).toLocaleString('ko-KR') + '만원';
+    };
+    const pct = x => (x * 100).toFixed(1) + '%';
+
+    function calcGoal() {
+        const target = val('g-target') * 10000;
+        const cost = Math.min(val('g-cost') / 100, 0.95);
+        const gross = target / (1 - cost);
+        const pNow = val('g-p-now'), pGoal = val('g-p-goal');
+        const oNow = val('g-o-now'), oGoal = val('g-o-goal');
+        const pr = val('g-p-rate') / 100, or = val('g-o-rate') / 100, eff = val('g-eff') / 100;
+        const months = Math.max(val('g-months'), 1);
+        const income = (p, o) => (p * pr + o * or) * 12 * eff;
+
+        const nowInc = income(pNow, oNow);
+        const goalInc = income(pGoal, oGoal);
+        const pInc = pGoal * pr * 12 * eff;
+        const oNeedInc = Math.max(gross - pInc, 0);
+        const oNeedPrem = or * eff > 0 ? oNeedInc / (12 * or * eff) : 0;
+        const growth = (a, b) => (a > 0 && b > 0) ? Math.pow(b / a, 1 / months) - 1 : 0;
+
+        let h = '';
+        h += '<div>① 현재 월납 기준 추정 연수입: <b>' + fmtEok(nowInc) + '</b> <span style="color:#94a3b8">(같은 가정치 기준)</span></div>';
+        h += '<div>② 목표 월납(개인 ' + pGoal.toLocaleString() + '만 / 조직 ' + oGoal.toLocaleString() + '만) 달성 시 추정 연수입: <span class="big">' + fmtEok(goalInc) + '</span></div>';
+        h += '<div>③ 목표 연봉 ' + fmtEok(target) + (cost > 0 ? ' (비용 ' + Math.round(cost * 100) + '% 반영, 필요 총수입 ' + fmtEok(gross) + ')' : '') + ' 을 위해 개인 ' + pGoal.toLocaleString() + '만원일 때 필요한 조직 월납: <b>' + Math.round(oNeedPrem).toLocaleString() + '만원</b></div>';
+        h += '<div>④ ' + months + '개월 기준 필요 월 성장률: 개인 <b>' + pct(growth(pNow, pGoal)) + '</b> · 조직 <b>' + pct(growth(oNow, Math.max(oNeedPrem, oGoal))) + '</b></div>';
+        if (goalInc < gross) {
+            h += '<div class="warn">⚠️ 입력한 월납 목표로는 목표 연봉에 ' + fmtEok(gross - goalInc) + ' 부족합니다. 조직 월납 목표를 ' + Math.round(oNeedPrem).toLocaleString() + '만원 이상으로 올려야 합니다.</div>';
+        } else {
+            h += '<div>✅ 입력한 월납 목표로 목표 연봉을 충족합니다(가정치 기준).</div>';
+        }
+        $id('g-result').innerHTML = h;
+    }
+
+    function calcOrg() {
+        const goal = val('o-goal'), now = val('o-now'), avg = Math.max(val('o-avg'), 1);
+        const settle = Math.min(Math.max(val('o-settle') / 100, 0.01), 1);
+        const span = Math.max(val('o-span'), 1), months = Math.max(val('o-months'), 1);
+        const need = Math.ceil(goal / avg), have = Math.ceil(now / avg);
+        const gap = Math.max(need - have, 0);
+        const recruits = Math.ceil(gap / settle);
+        const leaders = Math.ceil(need / span);
+        const h =
+            '<div>목표 달성에 필요한 활동 설계사: <span class="big">' + need + '명</span> (현재 추정 ' + have + '명 → <b>+' + gap + '명</b>)</div>' +
+            '<div>정착률 ' + Math.round(settle * 100) + '% 기준 필요한 총 신규 채용: <b>' + recruits + '명</b> → 월 약 <b>' + (recruits / months).toFixed(1) + '명</b> (' + months + '개월)</div>' +
+            '<div>필요한 팀장(리더): <b>' + leaders + '명</b> (리더 1명당 ' + span + '명)</div>' +
+            '<div style="color:#94a3b8;font-size:12px">정착률을 10%p 올리면 같은 목표에 필요한 채용이 크게 줄어듭니다. 채용보다 정착·교육에 먼저 투자하세요.</div>';
+        $id('o-result').innerHTML = h;
+    }
+
+    /* KPI 기록 (브라우저 localStorage) */
+    const KPI_KEY = 'dream_ceo_kpi_v1';
+    function loadKpi() { try { return JSON.parse(localStorage.getItem(KPI_KEY)) || []; } catch (e) { return []; } }
+    function saveKpi(a) { try { localStorage.setItem(KPI_KEY, JSON.stringify(a)); } catch (e) {} }
+    function addKpi() {
+        const m = $id('k-month').value;
+        if (!m) { alert('월을 선택하세요.'); return; }
+        const list = loadKpi().filter(x => x.m !== m);
+        list.push({ m, p: val('k-p'), o: val('k-o'), r: val('k-r') });
+        list.sort((a, b) => a.m.localeCompare(b.m));
+        saveKpi(list); renderKpi();
+    }
+    function delKpi(m) { saveKpi(loadKpi().filter(x => x.m !== m)); renderKpi(); }
+    function clearKpi() { if (confirm('저장된 KPI 기록을 모두 삭제할까요?')) { saveKpi([]); renderKpi(); } }
+    function renderKpi() {
+        const list = loadKpi();
+        const body = $id('k-body');
+        body.textContent = '';
+        list.forEach(x => {
+            const tr = document.createElement('tr');
+            [x.m, x.p.toLocaleString() + '만원', x.o.toLocaleString() + '만원', x.r + '명'].forEach(t => {
+                const td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
+            });
+            const td = document.createElement('td');
+            const b = document.createElement('button'); b.className = 'btn btn-ghost'; b.textContent = '삭제';
+            b.onclick = () => delKpi(x.m); td.appendChild(b); tr.appendChild(td);
+            body.appendChild(tr);
+        });
+        const box = $id('k-progress');
+        if (!list.length) { box.innerHTML = '<p style="color:#94a3b8;font-size:13px">아직 기록이 없습니다. 이번 달 숫자부터 입력해 보세요.</p>'; return; }
+        const last = list[list.length - 1];
+        const pg = Math.max(val('g-p-goal'), 1), og = Math.max(val('g-o-goal'), 1);
+        const bar = (label, v, g) => {
+            const r = Math.min(v / g, 1) * 100;
+            return '<div style="font-size:13px"><strong>' + label + '</strong> ' + v.toLocaleString() + ' / ' + g.toLocaleString() + '만원 (' + (v / g * 100).toFixed(0) + '%)</div><div class="bar"><i style="width:' + r + '%"></i></div>';
+        };
+        box.innerHTML = '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">최근 기록: ' + last.m + '</div>' + bar('개인 월납', last.p, pg) + bar('조직 월납', last.o, og);
+    }
+
+    /* 체크리스트 저장 */
+    const CHK_KEY = 'dream_ceo_check_v1';
+    function initChecks() {
+        let st = {};
+        try { st = JSON.parse(localStorage.getItem(CHK_KEY)) || {}; } catch (e) {}
+        document.querySelectorAll('input[data-k]').forEach(c => {
+            c.checked = !!st[c.dataset.k];
+            c.addEventListener('change', () => { st[c.dataset.k] = c.checked; try { localStorage.setItem(CHK_KEY, JSON.stringify(st)); } catch (e) {} });
+        });
+    }
+
+    const km = $id('k-month'); if (km) km.value = new Date().toISOString().slice(0, 7);
+    calcGoal(); calcOrg(); renderKpi(); initChecks();
 </script>
 </body>
 </html>
