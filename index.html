@@ -2562,25 +2562,35 @@
 
             <div class="card">
                 <h3>🧮 20억 역산 계산기</h3>
-                <p>아래 수수료율은 <strong>가정치</strong>입니다. 반드시 소속 보험사·GA의 실제 수수료 지급표(환산율, 분급·환수 조건)로 바꿔서 계산하세요.</p>
+                <p>아래 값은 알려주신 <strong>실제 수수료 구조</strong>로 채웠습니다. 모든 % 는 <strong>월납보험료 대비</strong>입니다. 시책은 기간·상품별로 바뀌므로 시나리오로 비교하세요.</p>
                 <div class="calc-grid">
-                    <label>목표 연봉(억원)<input type="number" id="g-target" value="20" step="0.5" oninput="calcGoal()"></label>
-                    <label>비용 비율(%) <small>인건비·운영비 등, 순수익 기준이면 입력</small><input type="number" id="g-cost" value="0" oninput="calcGoal()"></label>
+                    <label>시나리오
+                        <select id="g-preset" onchange="applyPreset()">
+                            <option value="c">보수 (시책 최저, 13~15차 시책 제외)</option>
+                            <option value="m">중간</option>
+                            <option value="o">낙관 (시책 최고, 13~15차 시책 포함)</option>
+                        </select>
+                    </label>
+                    <label>목표 연봉(억원) <small>총수수료 수입 기준</small><input type="number" id="g-target" value="20" step="0.5" oninput="calcGoal()"></label>
+                    <label>달성 기간(개월)<input type="number" id="g-months" value="36" oninput="calcGoal()"></label>
+                    <label>13회차 유지율(%) <small>모름 → 가정치, 실제값 확인 필요</small><input type="number" id="g-ret" value="85" oninput="calcGoal()"></label>
                     <label>개인 월납 현재(만원)<input type="number" id="g-p-now" value="150" oninput="calcGoal()"></label>
                     <label>개인 월납 목표(만원)<input type="number" id="g-p-goal" value="1000" oninput="calcGoal()"></label>
                     <label>조직 월납 현재(만원)<input type="number" id="g-o-now" value="800" oninput="calcGoal()"></label>
                     <label>조직 월납 목표(만원)<input type="number" id="g-o-goal" value="5000" oninput="calcGoal()"></label>
-                    <label>개인 수수료율(환산율 %) <small>가정치</small><input type="number" id="g-p-rate" value="800" oninput="calcGoal()"></label>
-                    <label>조직 수수료율(오버라이드·대리점 마진 %) <small>가정치</small><input type="number" id="g-o-rate" value="175" oninput="calcGoal()"></label>
-                    <label>수수료 실수령 반영률(%) <small>유지율·환수 반영</small><input type="number" id="g-eff" value="100" oninput="calcGoal()"></label>
-                    <label>달성 기간(개월)<input type="number" id="g-months" value="36" oninput="calcGoal()"></label>
+                    <label>본인 판매 · 초회 수수료(%)<input type="number" id="g-p-init" value="680" oninput="calcGoal()"></label>
+                    <label>본인 판매 · 시책+추가시책(%)<input type="number" id="g-p-bonus" value="300" oninput="calcGoal()"></label>
+                    <label>본인 판매 · 13~15차 수수료(%)<input type="number" id="g-p-13" value="170" oninput="calcGoal()"></label>
+                    <label>본인 판매 · 13~15차 시책(%) <small>의미 확인 필요</small><input type="number" id="g-p-b13" value="0" oninput="calcGoal()"></label>
+                    <label>조직 마진 · 익월(%)<input type="number" id="g-o-m1" value="80" oninput="calcGoal()"></label>
+                    <label>조직 마진 · 13~15차(%)<input type="number" id="g-o-m13" value="230" oninput="calcGoal()"></label>
+                    <label>비용 비율(%) <small>총수입 기준이면 0</small><input type="number" id="g-cost" value="0" oninput="calcGoal()"></label>
                 </div>
                 <div class="calc-result" id="g-result"></div>
             </div>
 
             <div class="notice notice-warning">
-                ⚠️ <div>수수료는 회사·상품·납입기간·차수(1~3차년도 분급)에 따라 크게 다르고, 유지율이 낮으면 환수됩니다. 이 계산기는 방향을 잡는 용도이며 확정 소득이 아닙니다.
-                "20억"을 <strong>총수수료 수입</strong>으로 볼지 <strong>비용 차감 후 순수익</strong>으로 볼지 먼저 정의하세요. 순수익 기준이면 위 '비용 비율'을 입력해 필요한 매출을 확인합니다.</div>
+                ⚠️ <div>안정 상태(매달 같은 생산을 꾸준히 유지)를 가정한 단순 계산입니다. 시책은 보험사·기간·상품에 따라 바뀌고 보장되지 않으며, 유지율이 낮으면 13~15차 수수료가 줄거나 환수됩니다. 확정 소득이 아니라 방향을 잡는 용도입니다. 20억은 <strong>총수수료 수입</strong> 기준이라 인건비·운영비는 반영하지 않았습니다(필요하면 '비용 비율' 입력).</div>
             </div>
 
             <div class="card">
@@ -2798,11 +2808,11 @@
 
             <div class="card">
                 <h3>🧮 조직 규모 역산 계산기</h3>
-                <p>입력값은 <strong>가정치</strong>입니다. 우리 조직의 실제 평균 생산·정착률로 바꿔 보세요. (조직 월납은 본인 제외 산하 설계사 합계 기준)</p>
+                <p>평균 월납 100만원은 현재(설계사 8명, 월납 800만원) 기준입니다. 정착률은 아직 모르는 <strong>가정치</strong>이니 실제 값으로 바꿔 보세요. (조직 월납은 본인 제외 산하 설계사 합계 기준)</p>
                 <div class="calc-grid">
                     <label>조직 월납 목표(만원)<input type="number" id="o-goal" value="5000" oninput="calcOrg()"></label>
                     <label>조직 월납 현재(만원)<input type="number" id="o-now" value="800" oninput="calcOrg()"></label>
-                    <label>활동 설계사 1인 평균 월납(만원)<input type="number" id="o-avg" value="80" oninput="calcOrg()"></label>
+                    <label>활동 설계사 1인 평균 월납(만원)<input type="number" id="o-avg" value="100" oninput="calcOrg()"></label>
                     <label>신인 정착률(%) <small>입사 후 6개월 생존</small><input type="number" id="o-settle" value="40" oninput="calcOrg()"></label>
                     <label>리더 1명당 팀원 수<input type="number" id="o-span" value="8" oninput="calcOrg()"></label>
                     <label>달성 기간(개월)<input type="number" id="o-months" value="36" oninput="calcOrg()"></label>
@@ -3187,33 +3197,49 @@
     };
     const pct = x => (x * 100).toFixed(1) + '%';
 
+    const PRESETS = {
+        c: { bonus: 300, p13: 170, b13: 0,   m1: 80, m13: 230 },
+        m: { bonus: 350, p13: 170, b13: 0,   m1: 80, m13: 265 },
+        o: { bonus: 400, p13: 170, b13: 400, m1: 80, m13: 300 }
+    };
+    function applyPreset() {
+        const p = PRESETS[$id('g-preset').value];
+        $id('g-p-bonus').value = p.bonus; $id('g-p-13').value = p.p13; $id('g-p-b13').value = p.b13;
+        $id('g-o-m1').value = p.m1; $id('g-o-m13').value = p.m13;
+        calcGoal();
+    }
+
     function calcGoal() {
         const target = val('g-target') * 10000;
         const cost = Math.min(val('g-cost') / 100, 0.95);
         const gross = target / (1 - cost);
         const pNow = val('g-p-now'), pGoal = val('g-p-goal');
         const oNow = val('g-o-now'), oGoal = val('g-o-goal');
-        const pr = val('g-p-rate') / 100, or = val('g-o-rate') / 100, eff = val('g-eff') / 100;
+        const ret = val('g-ret') / 100;
         const months = Math.max(val('g-months'), 1);
-        const income = (p, o) => (p * pr + o * or) * 12 * eff;
+        // 월납 1원당 연간 수수료 배수 (안정 상태: 초회 + 유지율 반영 13~15차)
+        const pr = (val('g-p-init') + val('g-p-bonus') + ret * (val('g-p-13') + val('g-p-b13'))) / 100;
+        const or = (val('g-o-m1') + ret * val('g-o-m13')) / 100;
+        const income = (p, o) => (p * pr + o * or) * 12;
 
         const nowInc = income(pNow, oNow);
         const goalInc = income(pGoal, oGoal);
-        const pInc = pGoal * pr * 12 * eff;
+        const pInc = pGoal * pr * 12;
         const oNeedInc = Math.max(gross - pInc, 0);
-        const oNeedPrem = or * eff > 0 ? oNeedInc / (12 * or * eff) : 0;
+        const oNeedPrem = or > 0 ? oNeedInc / (12 * or) : 0;
         const growth = (a, b) => (a > 0 && b > 0) ? Math.pow(b / a, 1 / months) - 1 : 0;
 
         let h = '';
-        h += '<div>① 현재 월납 기준 추정 연수입: <b>' + fmtEok(nowInc) + '</b> <span style="color:#94a3b8">(같은 가정치 기준)</span></div>';
-        h += '<div>② 목표 월납(개인 ' + pGoal.toLocaleString() + '만 / 조직 ' + oGoal.toLocaleString() + '만) 달성 시 추정 연수입: <span class="big">' + fmtEok(goalInc) + '</span></div>';
-        h += '<div>③ 목표 연봉 ' + fmtEok(target) + (cost > 0 ? ' (비용 ' + Math.round(cost * 100) + '% 반영, 필요 총수입 ' + fmtEok(gross) + ')' : '') + ' 을 위해 개인 ' + pGoal.toLocaleString() + '만원일 때 필요한 조직 월납: <b>' + Math.round(oNeedPrem).toLocaleString() + '만원</b></div>';
-        h += '<div>④ ' + months + '개월 기준 필요 월 성장률: 개인 <b>' + pct(growth(pNow, pGoal)) + '</b> · 조직 <b>' + pct(growth(oNow, Math.max(oNeedPrem, oGoal))) + '</b></div>';
-        if (goalInc < gross) {
-            h += '<div class="warn">⚠️ 입력한 월납 목표로는 목표 연봉에 ' + fmtEok(gross - goalInc) + ' 부족합니다. 조직 월납 목표를 ' + Math.round(oNeedPrem).toLocaleString() + '만원 이상으로 올려야 합니다.</div>';
-        } else {
-            h += '<div>✅ 입력한 월납 목표로 목표 연봉을 충족합니다(가정치 기준).</div>';
-        }
+        h += '<div>월납 1만원당 연간 수수료: 본인 판매 <b>' + (pr * 100).toFixed(0) + '%</b> · 조직 마진 <b>' + (or * 100).toFixed(0) + '%</b></div>';
+        h += '<div>① 현재 월납 기준 추정 연 총수수료: <b>' + fmtEok(nowInc) + '</b> (개인 ' + fmtEok(pNow * pr * 12) + ' + 조직 ' + fmtEok(oNow * or * 12) + ')</div>';
+        h += '<div>② 목표 월납(개인 ' + pGoal.toLocaleString() + '만 / 조직 ' + oGoal.toLocaleString() + '만) 달성 시: <span class="big">' + fmtEok(goalInc) + '</span> (개인 ' + fmtEok(pInc) + ' + 조직 ' + fmtEok(oGoal * or * 12) + ')</div>';
+        h += '<div>③ 개인 월납 ' + pGoal.toLocaleString() + '만원 달성 시 목표 ' + fmtEok(target) + '에 필요한 조직 월납: <b>' + Math.round(oNeedPrem).toLocaleString() + '만원</b></div>';
+        const pNeedAlone = pr > 0 ? gross / (12 * pr) : 0;
+        h += '<div>④ 조직 월납이 현재(' + oNow.toLocaleString() + '만원) 그대로면 필요한 개인 월납: <b>' + Math.round(Math.max((gross - oNow * or * 12) / (12 * pr), 0)).toLocaleString() + '만원</b></div>';
+        h += '<div>⑤ ' + months + '개월 기준 필요 월 성장률: 개인 <b>' + pct(growth(pNow, pGoal)) + '</b> · 조직 <b>' + pct(growth(oNow, Math.max(oNeedPrem, 1))) + '</b></div>';
+        h += goalInc >= gross
+            ? '<div>✅ 입력한 월납 목표로 목표 연봉을 충족합니다(이 시나리오 기준).</div>'
+            : '<div class="warn">⚠️ 입력한 월납 목표로는 ' + fmtEok(gross - goalInc) + ' 부족합니다.</div>';
         $id('g-result').innerHTML = h;
     }
 
