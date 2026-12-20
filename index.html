@@ -2641,13 +2641,13 @@
 
             <div class="card">
                 <h3>📐 시간으로 개인 월납 1,000만원 만들기</h3>
-                <p>고객층별 <strong>건당 월납</strong>과 <strong>건당 총 소요시간</strong>(준비·상담·청약·사후관리)을 넣으면 시간당 월납 생산성이 나옵니다. 아래 값은 <strong>가정치</strong>이니 실제 값으로 바꿔 보세요.</p>
+                <p>고객층별 <strong>건당 월납</strong>, <strong>계약 1건에 드는 시간</strong>(준비·상담·청약·사후관리), <strong>성사율</strong>(상담 중 계약 비율)을 넣으면 시간당 월납이 나옵니다. 일반 고객(10~20만원, 평균 2~3시간)과 고액 고객(50~150만원, 많게는 5시간) 값은 알려주신 기준이고, <strong>자영업자 행과 성사율은 가정치</strong>입니다. 성사율이 계산에 가장 큰 영향을 주므로 실제 값으로 꼭 바꿔 주세요.</p>
                 <div class="table-wrap"><table>
-                    <thead><tr><th>고객층</th><th>건당 월납(만원)</th><th>건당 소요시간(h)</th><th>매출 시간 중 비중(%)</th></tr></thead>
+                    <thead><tr><th>고객층</th><th>건당 월납(만원)</th><th>건당 소요시간(h)</th><th>성사율(%)</th><th>매출 시간 중 비중(%)</th></tr></thead>
                     <tbody>
-                        <tr><td>일반 개인·가족</td><td><input class="tin" type="number" id="t-a1" value="20" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h1" value="6" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s1" value="30" oninput="calcTime()"></td></tr>
-                        <tr><td>자영업자·소상공인</td><td><input class="tin" type="number" id="t-a2" value="50" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h2" value="8" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s2" value="30" oninput="calcTime()"></td></tr>
-                        <tr><td>고소득 전문직·자산가</td><td><input class="tin" type="number" id="t-a3" value="100" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h3" value="12" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s3" value="40" oninput="calcTime()"></td></tr>
+                        <tr><td>일반 개인·가족</td><td><input class="tin" type="number" id="t-a1" value="15" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h1" value="2.5" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r1" value="50" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s1" value="30" oninput="calcTime()"></td></tr>
+                        <tr><td>자영업자·소상공인</td><td><input class="tin" type="number" id="t-a2" value="60" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h2" value="3.5" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r2" value="35" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s2" value="30" oninput="calcTime()"></td></tr>
+                        <tr><td>고소득 전문직·자산가</td><td><input class="tin" type="number" id="t-a3" value="100" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h3" value="4" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r3" value="30" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s3" value="40" oninput="calcTime()"></td></tr>
                     </tbody>
                 </table></div>
                 <div class="calc-grid">
@@ -3289,7 +3289,7 @@
     }
 
     function calcTime() {
-        const seg = [1, 2, 3].map(i => ({ a: val('t-a' + i), h: Math.max(val('t-h' + i), 0.1), s: val('t-s' + i) / 100 }));
+        const seg = [1, 2, 3].map(i => ({ a: val('t-a' + i), h: Math.max(val('t-h' + i), 0.1) / Math.max(val('t-r' + i) / 100, 0.05), s: val('t-s' + i) / 100 }));
         const share = seg.reduce((t, x) => t + x.s, 0) || 1;
         const prod = (arr, f) => arr.reduce((t, x) => t + x.s / share * (x.a / (x.h * (f || 1))), 0);
         const week = val('t-week'), goal = val('t-goal');
