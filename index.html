@@ -132,6 +132,7 @@
         .org-col li{font-size:13px;color:#475569;padding:4px 0;border-bottom:1px dashed #e5e7eb}
         .org-col li:last-child{border-bottom:none}
         .check-box label{line-height:1.6}
+        .tin{width:90px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
         .section a{color:var(--point)}
     </style>
 </head>
@@ -2617,24 +2618,67 @@
             <div class="summary-box">
                 <h3>⏱ 내 시간의 가치</h3>
                 <ul>
-                    <li>20억 ÷ 연 2,000시간(주 40시간 × 50주) = <strong>시간당 약 100만원</strong></li>
-                    <li>시간당 100만원어치 결과를 못 내는 일은 <strong>위임 · 자동화 · 제거</strong> 대상입니다.</li>
-                    <li>내가 직접 할 일은 4가지뿐: <strong>고액 클로징 · 핵심 소개자 관계 · 리더 육성/면담 · 전략과 채용 최종 결정</strong></li>
+                    <li>20억 ÷ 연 2,500시간(주 50시간 × 50주) = <strong>시간당 약 80만원</strong></li>
+                    <li>시간당 80만원어치 결과를 못 내는 일은 <strong>위임 · 자동화 · 제거</strong> 대상입니다.</li>
+                    <li>내가 직접 할 일은 4가지뿐: <strong>고액 클로징(전문직·자산가·법인) · 핵심 소개자 관계 · 리더 육성/면담 · 전략과 채용 최종 결정</strong></li>
                 </ul>
             </div>
 
             <div class="card">
-                <h3>📅 CEO 주간 시간 블록 (권장안)</h3>
+                <h3>📅 CEO 주간 시간 블록 (권장안, 주 50시간 기준)</h3>
+                <p>조직 목표를 2,000만원 중간 규모로 잡았으므로, 20억의 핵심인 <strong>개인 생산(매출 블록)을 50%</strong>로 두었습니다.</p>
                 <div class="table-wrap"><table>
-                    <thead><tr><th>블록</th><th>비중</th><th>내용</th><th>지킬 규칙</th></tr></thead>
+                    <thead><tr><th>블록</th><th>비중 (주 50시간)</th><th>내용</th><th>지킬 규칙</th></tr></thead>
                     <tbody>
-                        <tr><td><span class="badge badge-red">매출 블록</span></td><td>40%</td><td>고액 상담, 법인/CEO 미팅, 클로징, 핵심 소개자 관리</td><td>오전 딥워크 시간대 고정, 비서가 상담자료 전날 준비</td></tr>
-                        <tr><td><span class="badge badge-blue">조직 블록</span></td><td>30%</td><td>리더 1:1, 신인 동행, 면접·리크루팅, 교육</td><td>리더 1:1은 주 1회 고정, 팀원 직접 관리 금지(리더를 통해)</td></tr>
-                        <tr><td><span class="badge badge-purple">전략·학습</span></td><td>10%</td><td>KPI 리뷰, 상품·세제·법인 공부, 파트너 미팅</td><td>매주 월요일 첫 블록 = 주간 KPI 리뷰</td></tr>
-                        <tr><td><span class="badge badge-orange">승인·관리</span></td><td>10%</td><td>비서·매니저 보고 확인, 결재, 예외 상황 처리</td><td>하루 2번(점심 전·퇴근 전)에 몰아서 처리</td></tr>
-                        <tr><td><span class="badge badge-green">회복</span></td><td>10%</td><td>운동, 가족, 휴식</td><td>번아웃 방지 — 장기전이므로 일정에 먼저 넣기</td></tr>
+                        <tr><td><span class="badge badge-red">매출 블록</span></td><td>50% (25h)</td><td>고액 상담, 법인/CEO 미팅, 클로징, 핵심 소개자 관리</td><td>오전 딥워크 시간대 고정, 비서가 상담자료 전날 준비</td></tr>
+                        <tr><td><span class="badge badge-blue">조직 블록</span></td><td>20% (10h)</td><td>리더 1:1, 신인 동행, 면접·리크루팅, 교육</td><td>리더 1:1은 주 1회 고정, 팀원 직접 관리 금지(리더를 통해)</td></tr>
+                        <tr><td><span class="badge badge-purple">전략·학습</span></td><td>10% (5h)</td><td>KPI 리뷰, 상품·세제·법인 공부, 파트너 미팅</td><td>매주 월요일 첫 블록 = 주간 KPI 리뷰</td></tr>
+                        <tr><td><span class="badge badge-orange">승인·관리</span></td><td>10% (5h)</td><td>비서·매니저 보고 확인, 결재, 예외 상황 처리</td><td>하루 2번(점심 전·퇴근 전)에 몰아서 처리</td></tr>
+                        <tr><td><span class="badge badge-green">회복</span></td><td>10% (5h)</td><td>운동, 가족, 휴식</td><td>번아웃 방지 — 장기전이므로 일정에 먼저 넣기</td></tr>
                     </tbody>
                 </table></div>
+            </div>
+
+            <div class="card">
+                <h3>📐 시간으로 개인 월납 1,000만원 만들기</h3>
+                <p>고객층별 <strong>건당 월납</strong>과 <strong>건당 총 소요시간</strong>(준비·상담·청약·사후관리)을 넣으면 시간당 월납 생산성이 나옵니다. 아래 값은 <strong>가정치</strong>이니 실제 값으로 바꿔 보세요.</p>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>고객층</th><th>건당 월납(만원)</th><th>건당 소요시간(h)</th><th>매출 시간 중 비중(%)</th></tr></thead>
+                    <tbody>
+                        <tr><td>일반 개인·가족</td><td><input class="tin" type="number" id="t-a1" value="20" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h1" value="6" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s1" value="30" oninput="calcTime()"></td></tr>
+                        <tr><td>자영업자·소상공인</td><td><input class="tin" type="number" id="t-a2" value="50" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h2" value="8" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s2" value="30" oninput="calcTime()"></td></tr>
+                        <tr><td>고소득 전문직·자산가</td><td><input class="tin" type="number" id="t-a3" value="100" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h3" value="12" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s3" value="40" oninput="calcTime()"></td></tr>
+                    </tbody>
+                </table></div>
+                <div class="calc-grid">
+                    <label>주당 매출 블록 시간(h)<input type="number" id="t-week" value="25" oninput="calcTime()"></label>
+                    <label>개인 월납 목표(만원)<input type="number" id="t-goal" value="1000" oninput="calcTime()"></label>
+                </div>
+                <div class="calc-result" id="t-result"></div>
+            </div>
+
+            <div class="card">
+                <h3>🎯 고객층별 전략 · 누가 맡을까</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>고객층</th><th>역할</th><th>운영 방식</th></tr></thead>
+                    <tbody>
+                        <tr><td>일반 개인·가족</td><td><span class="badge badge-blue">시스템·팀원</span></td><td>상담 표준화(자료·보장분석 템플릿), 팀원 또는 DB·TA 영업으로 이관. 대표는 소개받은 핵심 고객만 직접 진행합니다.</td></tr>
+                        <tr><td>자영업자·소상공인</td><td><span class="badge badge-orange">직접 + 위임</span></td><td>첫 상담·클로징은 직접, 서류·사후관리는 비서·계약관리 담당에게 위임합니다. 법인 전환·대표 정기보험 등 상위 상품으로 연결하는 통로입니다.</td></tr>
+                        <tr><td>고소득 전문직·자산가</td><td><span class="badge badge-red">대표 직접</span></td><td>개인 월납 1,000만원의 핵심 시장입니다. 세무사·변호사 제휴 전문가와 함께 진행하고, 대표 시간의 가장 큰 몫을 배정합니다.</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="card">
+                <h3>🧑‍💼 파트타임 비서 운영 규칙</h3>
+                <p>비서가 파트타임이므로 <strong>수시 요청</strong>이 아니라 <strong>정해진 시간에 묶어서 전달</strong>하는 방식으로 운영해야 효율이 납니다.</p>
+                <ul>
+                    <li><strong>퇴근 전 10분 핸드오프 노트:</strong> 내일 상담 일정, 준비할 자료, 처리할 서류·청구를 한 곳(공유 문서)에 적어 둡니다.</li>
+                    <li><strong>시간대 고정:</strong> 비서의 출근 시간대에 업무를 고정합니다(예: 오전 서류·청구 접수, 오후 상담자료 준비).</li>
+                    <li><strong>요청 양식 통일:</strong> 업무 이름, 마감, 완료 기준을 한 줄씩 적은 요청서로만 업무를 전달합니다.</li>
+                    <li><strong>긴급 규칙:</strong> 긴급 건만 메신저로 즉시 전달하고, 나머지는 핸드오프 노트에 넣습니다.</li>
+                    <li><strong>풀타임 전환 신호:</strong> 요청이 주 근무시간을 넘어 3일 이상 밀리거나, 내 매출 블록이 서류·자료 작업으로 줄어들면 풀타임 전환 또는 두 번째 인력 도입을 검토합니다.</li>
+                </ul>
             </div>
 
             <div class="card">
@@ -2930,7 +2974,7 @@
             <div class="check-box" data-store="ceo-check">
                 <h3>✅ 1~2주차: 현황 진단</h3>
                 <label><input type="checkbox" data-k="w1-1"> 지난 6개월 월납을 고객군·상품군·단가별로 분해했다</label>
-                <label><input type="checkbox" data-k="w1-2"> 2주간 시간 로그를 기록해 시급 100만원 미만 업무를 뽑았다</label>
+                <label><input type="checkbox" data-k="w1-2"> 2주간 시간 로그를 기록해 시급 80만원 미만 업무를 뽑았다</label>
                 <label><input type="checkbox" data-k="w1-3"> 비서의 현재 업무 3가지를 SOP 1페이지씩으로 문서화했다</label>
                 <label><input type="checkbox" data-k="w1-4"> 소속 보험사·GA의 실제 수수료표로 20억 역산 계산기를 다시 계산했다</label>
                 <label><input type="checkbox" data-k="w1-5"> 월별 KPI 기록을 시작했다</label>
@@ -3244,6 +3288,23 @@
         $id('g-result').innerHTML = h;
     }
 
+    function calcTime() {
+        const seg = [1, 2, 3].map(i => ({ a: val('t-a' + i), h: Math.max(val('t-h' + i), 0.1), s: val('t-s' + i) / 100 }));
+        const share = seg.reduce((t, x) => t + x.s, 0) || 1;
+        const prod = (arr, f) => arr.reduce((t, x) => t + x.s / share * (x.a / (x.h * (f || 1))), 0);
+        const week = val('t-week'), goal = val('t-goal');
+        const hoursPerMonth = week * 4.33;
+        const base = prod(seg);
+        const hi = prod([{ a: seg[0].a, h: seg[0].h, s: 0.1 }, { a: seg[1].a, h: seg[1].h, s: 0.3 }, { a: seg[2].a, h: seg[2].h, s: 0.6 }]);
+        const hiDel = prod([{ a: seg[0].a, h: seg[0].h, s: 0.1 }, { a: seg[1].a, h: seg[1].h, s: 0.3 }, { a: seg[2].a, h: seg[2].h, s: 0.6 }], 0.75);
+        const line = (label, p) => '<div>' + label + ': 시간당 <b>' + p.toFixed(1) + '만원</b> → 주 ' + week + '시간이면 월납 <b>' + Math.round(p * hoursPerMonth).toLocaleString() + '만원</b> · 목표 ' + goal.toLocaleString() + '만원에 필요한 매출 시간 <b>' + (p > 0 ? (goal / p / 4.33).toFixed(0) : '-') + '시간/주</b></div>';
+        $id('t-result').innerHTML =
+            line('① 현재 가정 (입력한 비중)', base) +
+            line('② 고액 시장 비중 60%로 상향 (개인 10 · 자영업 30 · 전문직 60)', hi) +
+            line('③ ②에 더해 위임·표준화로 건당 소요시간 25% 절감', hiDel) +
+            '<div style="color:#94a3b8;font-size:12px">매출 블록을 늘리는 것보다 고객 단가를 올리고 건당 시간을 줄이는 쪽이 효과가 큽니다.</div>';
+    }
+
     function calcOrg() {
         const goal = val('o-goal'), now = val('o-now'), avg = Math.max(val('o-avg'), 1);
         const settle = Math.min(Math.max(val('o-settle') / 100, 0.01), 1);
@@ -3311,7 +3372,7 @@
     }
 
     const km = $id('k-month'); if (km) km.value = new Date().toISOString().slice(0, 7);
-    calcGoal(); calcOrg(); renderKpi(); initChecks();
+    calcGoal(); calcOrg(); calcTime(); renderKpi(); initChecks();
 </script>
 </body>
 </html>
