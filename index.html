@@ -2872,6 +2872,52 @@
             <p class="section-desc">현재 비서의 업무(서류정리 · 상담자료 준비 · 보험금 청구)를 3단계로 확장해 내 시간을 매주 10시간 이상 되찾습니다.</p>
 
             <div class="card">
+                <h3>⏱ 비서 시간 예산 (하루 4시간 × 주 4일 = 주 16시간)</h3>
+                <p>기존 업무(서류정리·상담자료·청구)에 이번 계획으로 늘어나는 업무를 더하면 16시간에 들어가는지 확인합니다. 시간은 <strong>가정치</strong>이니 실제 소요시간으로 바꿔 보세요.</p>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>업무</th><th>구분</th><th>우선순위</th><th>주당 시간(h)</th></tr></thead>
+                    <tbody>
+                        <tr><td>상담자료·고객 브리프 준비</td><td>기존</td><td><span class="badge badge-red">A 매출 직결</span></td><td><input class="tin" type="number" id="a-1" value="4" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>청약 서류 사전 점검·접수</td><td>확장</td><td><span class="badge badge-red">A 매출 직결</span></td><td><input class="tin" type="number" id="a-2" value="2" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>소개 요청·케어 연락 준비(30일·6개월·12개월)</td><td>신규</td><td><span class="badge badge-red">A 매출 직결</span></td><td><input class="tin" type="number" id="a-3" value="3" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>모임 명단·후속 연락 관리</td><td>신규</td><td><span class="badge badge-red">A 매출 직결</span></td><td><input class="tin" type="number" id="a-4" value="2" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>일정·상담 예약 조율</td><td>확장</td><td><span class="badge badge-orange">B</span></td><td><input class="tin" type="number" id="a-5" value="2" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>서류정리</td><td>기존</td><td><span class="badge badge-orange">B</span></td><td><input class="tin" type="number" id="a-6" value="3" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>보험금 청구 접수 보조</td><td>기존</td><td><span class="badge badge-orange">B</span></td><td><input class="tin" type="number" id="a-7" value="2" step="0.5" oninput="calcAsst()"></td></tr>
+                        <tr><td>KPI 기록·주간 리포트</td><td>신규</td><td><span class="badge badge-blue">C</span></td><td><input class="tin" type="number" id="a-8" value="1" step="0.5" oninput="calcAsst()"></td></tr>
+                    </tbody>
+                </table></div>
+                <div class="calc-grid">
+                    <label>비서 주당 근무시간(h)<input type="number" id="a-cap" value="16" oninput="calcAsst()"></label>
+                    <label>템플릿·자동화로 줄일 수 있는 비율(%) <small>가정치</small><input type="number" id="a-save" value="20" oninput="calcAsst()"></label>
+                </div>
+                <div class="calc-result" id="a-result"></div>
+            </div>
+
+            <div class="card">
+                <h3>🗓 비서 주간 근무표 (4일 × 4시간 예시)</h3>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>요일</th><th>오전/오후 (4시간)</th><th>핵심 업무</th></tr></thead>
+                    <tbody>
+                        <tr><td>월</td><td>대표 핸드오프 확인 → 주간 준비</td><td>주간 KPI 기록, 이번 주 상담 일정 정리, 서류정리, 소개 요청 대상 선정</td></tr>
+                        <tr><td>화</td><td>상담 준비 데이</td><td>수·목 상담 고객 브리프와 자료 완성, 청약 서류 사전 점검</td></tr>
+                        <tr><td>수</td><td>고객 케어 데이</td><td>30일·6개월·12개월 케어 연락, 소개 요청 문자·메일 초안, 모임 후속 연락 정리</td></tr>
+                        <tr><td>목</td><td>마감·정리 데이</td><td>청구 접수 보조, 서류정리, 다음 주 일정 조율, 핸드오프 노트 작성</td></tr>
+                    </tbody>
+                </table></div>
+                <div class="notice notice-info">💡 요일은 대표의 고액 상담이 많은 요일에 맞춰 바꾸세요. 비서가 없는 날의 긴급 건은 대표가 메신저로만 받고, 나머지는 핸드오프 노트에 쌓습니다.</div>
+            </div>
+
+            <div class="mistake-box">
+                <h3>⚠️ 파트타임 비서 운영 시 주의</h3>
+                <ul>
+                    <li>소개 요청 문구의 <strong>최종 발송과 고객과의 대화는 대표</strong>가 합니다. 비서는 명단 선정·일정·초안 준비까지만 맡습니다.</li>
+                    <li>청구 접수 보조는 안내·서류 수집·접수 범위로 정하고, 위임장·동의서 절차는 회사 규정을 따릅니다.</li>
+                    <li>비서의 고객 정보 접근은 필요한 범위로만 열고, 개인정보 교육과 비밀유지 약정을 먼저 정리하세요.</li>
+                </ul>
+            </div>
+
+            <div class="card">
                 <h3>📈 비서 역할 3단계 확장</h3>
                 <div class="table-wrap"><table>
                     <thead><tr><th>단계</th><th>업무</th><th>내가 되찾는 시간</th></tr></thead>
@@ -3065,15 +3111,17 @@
                 <label><input type="checkbox" data-k="w3-1"> 주간 시간 블록(매출·조직·전략·승인·회복)을 캘린더에 고정했다</label>
                 <label><input type="checkbox" data-k="w3-2"> 위임 가능 업무 10개를 비서에게 이관했다</label>
                 <label><input type="checkbox" data-k="w3-3"> 상담 전날 자료 패키지 SOP를 가동했다</label>
-                <label><input type="checkbox" data-k="w3-4"> 세무사·법무/변호사·손해사정사 후보 각 1~2곳과 미팅했다</label>
+                <label><input type="checkbox" data-k="w3-4"> 아는 전문가 1~2명과 공동 상담을 시작하고 세무사 2곳과 미팅했다</label>
+                <label><input type="checkbox" data-k="w3-6"> 비서 시간 예산(주 16시간)을 점검하고 근무표와 핸드오프 노트를 도입했다</label>
                 <label><input type="checkbox" data-k="w3-5"> 현재 개인정보 처리·AI 사용 규칙을 팀에 공지했다</label>
             </div>
             <div class="check-box" data-store="ceo-check">
                 <h3>✅ 5~8주차: 매출·조직 엔진 가동</h3>
-                <label><input type="checkbox" data-k="w5-1"> 핵심 고객·소개자 TOP 50 명단과 소개 요청 프로세스를 만들었다</label>
+                <label><input type="checkbox" data-k="w5-1"> 기존 고객 50명 명단을 정리하고 소개 요청 SOP로 요청을 시작했다</label>
                 <label><input type="checkbox" data-k="w5-2"> 법인/CEO·전문직 대상 상담 프레임(진단 → 제안)을 정리했다</label>
                 <label><input type="checkbox" data-k="w5-3"> 리크루팅 퍼널(소스·면접·입사)을 정하고 주 단위로 돌리기 시작했다</label>
                 <label><input type="checkbox" data-k="w5-4"> 팀장 후보 3명을 정하고 1:1 면담을 시작했다</label>
+                <label><input type="checkbox" data-k="w5-6"> 모임 3곳의 고객 명단을 비교해 중복을 확인했다</label>
                 <label><input type="checkbox" data-k="w5-5"> 신인 90일 교육·동행 계획표를 만들었다</label>
             </div>
             <div class="check-box" data-store="ceo-check">
@@ -3401,6 +3449,21 @@
             '<div style="color:#94a3b8;font-size:12px">개인 월납 1,000만원의 핵심은 상담 시간이 아니라 <b>고액 상담이 매주 꾸준히 들어오는 소개 구조</b>입니다. 3단계(전문가 팀 설계)의 제휴 전문가와 연결됩니다.</div>';
     }
 
+    function calcAsst() {
+        let tot = 0, topA = 0;
+        for (let i = 1; i <= 8; i++) { const v = val('a-' + i); tot += v; if (i <= 4) topA += v; }
+        const cap = Math.max(val('a-cap'), 1), sv = Math.min(val('a-save') / 100, 0.9);
+        const after = tot * (1 - sv);
+        const gap = tot - cap, gapAfter = after - cap;
+        let h = '<div>업무 합계: <span class="big">' + tot.toFixed(1) + '시간/주</span> · 근무시간 ' + cap + '시간 → 가동률 <b>' + Math.round(tot / cap * 100) + '%</b> (A 우선순위 업무 ' + topA.toFixed(1) + '시간)</div>';
+        if (gap > 0) h += '<div class="warn">⚠️ 주 ' + gap.toFixed(1) + '시간 부족합니다.</div>';
+        else h += '<div>✅ 현재 근무시간 안에서 처리 가능합니다. 여유 ' + (-gap).toFixed(1) + '시간</div>';
+        h += '<div>템플릿·자동화 ' + Math.round(sv * 100) + '% 적용 시 <b>' + after.toFixed(1) + '시간</b> → ' + (gapAfter > 0 ? '아직 ' + gapAfter.toFixed(1) + '시간 부족' : '근무시간 안에 들어옵니다') + '</div>';
+        if (tot / cap > 0.9) h += '<div>👉 가동률 90% 이상이면 대표의 새 요청을 받을 여유가 없습니다. 근무일 +1일(주 20시간) 또는 서류·청구를 외주로 분리하는 방안을 검토하세요.</div>';
+        h += '<div style="color:#94a3b8;font-size:12px">고액 상담이 주 5건으로 늘면 상담자료와 청약 서류 시간이 함께 늘어납니다. 2주 연속 가동률 100%를 넘으면 전환 신호입니다.</div>';
+        $id('a-result').innerHTML = h;
+    }
+
     function calcOrg() {
         const goal = val('o-goal'), now = val('o-now'), avg = Math.max(val('o-avg'), 1);
         const settle = Math.min(Math.max(val('o-settle') / 100, 0.01), 1);
@@ -3468,7 +3531,7 @@
     }
 
     const km = $id('k-month'); if (km) km.value = new Date().toISOString().slice(0, 7);
-    calcGoal(); calcOrg(); calcTime(); calcLead(); renderKpi(); initChecks();
+    calcGoal(); calcOrg(); calcTime(); calcLead(); calcAsst(); renderKpi(); initChecks();
 </script>
 </body>
 </html>
