@@ -2641,13 +2641,13 @@
 
             <div class="card">
                 <h3>📐 시간으로 개인 월납 1,000만원 만들기</h3>
-                <p>고객층별 <strong>건당 월납</strong>, <strong>계약 1건에 드는 시간</strong>(준비·상담·청약·사후관리), <strong>성사율</strong>(상담 중 계약 비율)을 넣으면 시간당 월납이 나옵니다. 일반 고객(10~20만원, 평균 2~3시간)과 고액 고객(50~150만원, 많게는 5시간) 값은 알려주신 기준이고, <strong>자영업자 행과 성사율은 가정치</strong>입니다. 성사율이 계산에 가장 큰 영향을 주므로 실제 값으로 꼭 바꿔 주세요.</p>
+                <p>고객층별 <strong>건당 월납</strong>, <strong>계약 1건에 드는 시간</strong>(준비·상담·청약·사후관리), <strong>성사율</strong>(상담 중 계약 비율)을 넣으면 시간당 월납이 나옵니다. 일반 고객(10~20만원, 평균 2~3시간)과 고액 고객(50~150만원, 많게는 5시간) 값은 알려주신 기준이고, 성사율은 알려주신 <strong>상담 3건 중 1건(33%)</strong>이고, <strong>자영업자 행은 가정치</strong>입니다.</p>
                 <div class="table-wrap"><table>
                     <thead><tr><th>고객층</th><th>건당 월납(만원)</th><th>건당 소요시간(h)</th><th>성사율(%)</th><th>매출 시간 중 비중(%)</th></tr></thead>
                     <tbody>
-                        <tr><td>일반 개인·가족</td><td><input class="tin" type="number" id="t-a1" value="15" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h1" value="2.5" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r1" value="50" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s1" value="30" oninput="calcTime()"></td></tr>
-                        <tr><td>자영업자·소상공인</td><td><input class="tin" type="number" id="t-a2" value="60" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h2" value="3.5" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r2" value="35" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s2" value="30" oninput="calcTime()"></td></tr>
-                        <tr><td>고소득 전문직·자산가</td><td><input class="tin" type="number" id="t-a3" value="100" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h3" value="4" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r3" value="30" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s3" value="40" oninput="calcTime()"></td></tr>
+                        <tr><td>일반 개인·가족</td><td><input class="tin" type="number" id="t-a1" value="15" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h1" value="2.5" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r1" value="33" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s1" value="30" oninput="calcTime()"></td></tr>
+                        <tr><td>자영업자·소상공인</td><td><input class="tin" type="number" id="t-a2" value="60" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h2" value="3.5" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r2" value="33" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s2" value="30" oninput="calcTime()"></td></tr>
+                        <tr><td>고소득 전문직·자산가</td><td><input class="tin" type="number" id="t-a3" value="100" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-h3" value="4" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-r3" value="33" oninput="calcTime()"></td><td><input class="tin" type="number" id="t-s3" value="40" oninput="calcTime()"></td></tr>
                     </tbody>
                 </table></div>
                 <div class="calc-grid">
@@ -2655,6 +2655,20 @@
                     <label>개인 월납 목표(만원)<input type="number" id="t-goal" value="1000" oninput="calcTime()"></label>
                 </div>
                 <div class="calc-result" id="t-result"></div>
+            </div>
+
+            <div class="card">
+                <h3>🚦 진짜 병목: 고액 고객 상담 수</h3>
+                <p>시간 계산상 월납 1,000만원은 매출 블록 안에서 가능해 보여도, <strong>만날 고액 고객 자체가 부족</strong>하면 소용이 없습니다. 현재 고액 계약은 약 3개월에 1건입니다.</p>
+                <div class="calc-grid">
+                    <label>개인 월납 목표(만원)<input type="number" id="l-goal" value="1000" oninput="calcLead()"></label>
+                    <label>그중 고액 고객 비중(%)<input type="number" id="l-share" value="70" oninput="calcLead()"></label>
+                    <label>고액 건당 월납(만원)<input type="number" id="l-amt" value="100" oninput="calcLead()"></label>
+                    <label>고액 성사율(%)<input type="number" id="l-rate" value="33" oninput="calcLead()"></label>
+                    <label>현재 고액 계약(분기당 건)<input type="number" id="l-now" value="1" oninput="calcLead()"></label>
+                    <label>소개처 1곳당 월 고액 상담(건) <small>가정치</small><input type="number" id="l-ref" value="0.5" step="0.1" oninput="calcLead()"></label>
+                </div>
+                <div class="calc-result" id="l-result"></div>
             </div>
 
             <div class="card">
@@ -3305,6 +3319,21 @@
             '<div style="color:#94a3b8;font-size:12px">매출 블록을 늘리는 것보다 고객 단가를 올리고 건당 시간을 줄이는 쪽이 효과가 큽니다.</div>';
     }
 
+    function calcLead() {
+        const goal = val('l-goal'), share = val('l-share') / 100, amt = Math.max(val('l-amt'), 1);
+        const rate = Math.max(val('l-rate') / 100, 0.05), nowQ = val('l-now'), ref = Math.max(val('l-ref'), 0.1);
+        const needDeals = goal * share / amt;          // 월 고액 계약 수
+        const needMeets = needDeals / rate;            // 월 고액 상담 수
+        const nowDeals = nowQ / 3, nowMeets = nowDeals / rate;
+        const mult = nowMeets > 0 ? needMeets / nowMeets : 0;
+        const partners = needMeets / ref;
+        $id('l-result').innerHTML =
+            '<div>목표 달성에 필요한 고액 계약: 월 <b>' + needDeals.toFixed(1) + '건</b> (현재 월 약 ' + nowDeals.toFixed(2) + '건)</div>' +
+            '<div>필요한 고액 상담: 월 <span class="big">' + needMeets.toFixed(0) + '건</span> (주 약 ' + (needMeets / 4.33).toFixed(1) + '건) · 현재 월 약 ' + nowMeets.toFixed(1) + '건 → <b>약 ' + mult.toFixed(0) + '배</b></div>' +
+            '<div>소개처 1곳당 월 ' + ref + '건이면 필요한 소개처(세무사·법인 대표·핵심 고객 등): <b>' + Math.ceil(partners) + '곳</b></div>' +
+            '<div style="color:#94a3b8;font-size:12px">개인 월납 1,000만원의 핵심은 상담 시간이 아니라 <b>고액 상담이 매주 꾸준히 들어오는 소개 구조</b>입니다. 3단계(전문가 팀 설계)의 제휴 전문가와 연결됩니다.</div>';
+    }
+
     function calcOrg() {
         const goal = val('o-goal'), now = val('o-now'), avg = Math.max(val('o-avg'), 1);
         const settle = Math.min(Math.max(val('o-settle') / 100, 0.01), 1);
@@ -3372,7 +3401,7 @@
     }
 
     const km = $id('k-month'); if (km) km.value = new Date().toISOString().slice(0, 7);
-    calcGoal(); calcOrg(); calcTime(); renderKpi(); initChecks();
+    calcGoal(); calcOrg(); calcTime(); calcLead(); renderKpi(); initChecks();
 </script>
 </body>
 </html>
