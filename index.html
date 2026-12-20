@@ -2554,8 +2554,9 @@
                 <h3>🎯 나의 북극성 지표</h3>
                 <ul>
                     <li><strong>개인 월납보험료</strong>: 현재 150만원 → 목표 <strong>1,000만원</strong> (약 6.7배)</li>
-                    <li><strong>조직 월납보험료</strong>: 현재 800만원 → 목표 <strong>5,000만원</strong> (약 6.3배)</li>
-                    <li><strong>최종 목표</strong>: 연봉 20억 · 보험대리점 대표</li>
+                    <li><strong>조직 월납보험료</strong>: 현재 800만원 → 중간 목표 <strong>2,000만원</strong> (약 2.5배, 현실적 범위 1,500만~2,500만원)</li>
+                    <li><strong>최종 목표</strong>: 연 총수수료 20억 · 보험대리점 대표</li>
+                    <li>20억의 핵심은 <strong>개인 월납 1,000만원</strong>이고, 조직은 이를 받쳐 주는 중간 규모로 키운다(수수료 계산 기준).</li>
                     <li>핵심 원칙: 개인 생산은 <strong>고액·고단가</strong>로, 조직 생산은 <strong>리더 레버리지</strong>로 키운다.</li>
                 </ul>
             </div>
@@ -2577,7 +2578,7 @@
                     <label>개인 월납 현재(만원)<input type="number" id="g-p-now" value="150" oninput="calcGoal()"></label>
                     <label>개인 월납 목표(만원)<input type="number" id="g-p-goal" value="1000" oninput="calcGoal()"></label>
                     <label>조직 월납 현재(만원)<input type="number" id="g-o-now" value="800" oninput="calcGoal()"></label>
-                    <label>조직 월납 목표(만원)<input type="number" id="g-o-goal" value="5000" oninput="calcGoal()"></label>
+                    <label>조직 월납 목표(만원)<input type="number" id="g-o-goal" value="2000" oninput="calcGoal()"></label>
                     <label>본인 판매 · 초회 수수료(%)<input type="number" id="g-p-init" value="680" oninput="calcGoal()"></label>
                     <label>본인 판매 · 시책+추가시책(%)<input type="number" id="g-p-bonus" value="300" oninput="calcGoal()"></label>
                     <label>본인 판매 · 13~15차 수수료(%)<input type="number" id="g-p-13" value="170" oninput="calcGoal()"></label>
@@ -2804,13 +2805,13 @@
 
         <div class="section" id="section-ceo-org">
             <h2 class="section-title">조직 성장 엔진</h2>
-            <p class="section-desc">조직 월납 800만 → 5,000만원. 필요한 활동 설계사 수, 채용 인원, 리더 수를 역산하고 리크루팅-정착-리더 승급 루프를 설계합니다.</p>
+            <p class="section-desc">조직 월납 800만 → 2,000만원(중간 목표). 필요한 활동 설계사 수, 채용 인원, 리더 수를 역산하고 리크루팅-정착-리더 승급 루프를 설계합니다.</p>
 
             <div class="card">
                 <h3>🧮 조직 규모 역산 계산기</h3>
                 <p>평균 월납 100만원은 현재(설계사 8명, 월납 800만원) 기준입니다. 정착률은 아직 모르는 <strong>가정치</strong>이니 실제 값으로 바꿔 보세요. (조직 월납은 본인 제외 산하 설계사 합계 기준)</p>
                 <div class="calc-grid">
-                    <label>조직 월납 목표(만원)<input type="number" id="o-goal" value="5000" oninput="calcOrg()"></label>
+                    <label>조직 월납 목표(만원)<input type="number" id="o-goal" value="2000" oninput="calcOrg()"></label>
                     <label>조직 월납 현재(만원)<input type="number" id="o-now" value="800" oninput="calcOrg()"></label>
                     <label>활동 설계사 1인 평균 월납(만원)<input type="number" id="o-avg" value="100" oninput="calcOrg()"></label>
                     <label>신인 정착률(%) <small>입사 후 6개월 생존</small><input type="number" id="o-settle" value="40" oninput="calcOrg()"></label>
@@ -2830,7 +2831,7 @@
                     <span class="process-step">핵심 인재 리더 승급</span><span class="process-arrow">→</span>
                     <span class="process-step">리더가 다시 리크루팅</span>
                 </div>
-                <p>조직 5,000만원의 열쇠는 <strong>내가 모든 신인을 키우는 것</strong>이 아니라 <strong>리더가 리더를 키우는 구조</strong>를 만드는 것입니다.</p>
+                <p>조직 2,000만원의 열쇠는 <strong>내가 모든 신인을 키우는 것</strong>이 아니라 <strong>리더가 리더를 키우는 구조</strong>를 만드는 것입니다.</p>
             </div>
 
             <div class="card">
@@ -2877,7 +2878,7 @@
                     <thead><tr><th>월</th><th>개인 월납</th><th>조직 월납</th><th>면접·리크루팅</th><th></th></tr></thead>
                     <tbody id="k-body"></tbody>
                 </table></div>
-                <p style="font-size:12px;color:#94a3b8;margin-top:8px">목표 월납은 <strong>목표 설계</strong> 페이지의 입력값(개인 1,000 / 조직 5,000)을 따릅니다.</p>
+                <p style="font-size:12px;color:#94a3b8;margin-top:8px">목표 월납은 <strong>목표 설계</strong> 페이지의 입력값(개인 1,000 / 조직 2,000)을 따릅니다.</p>
             </div>
 
             <div class="card">
@@ -2918,12 +2919,12 @@
                 <div class="table-wrap"><table>
                     <thead><tr><th>단계</th><th>기간</th><th>개인 월납</th><th>조직 월납</th><th>핵심 과제</th></tr></thead>
                     <tbody>
-                        <tr><td><span class="badge badge-blue">1단계 기반</span></td><td>0~6개월</td><td>400만원</td><td>1,500만원</td><td>시간 블록·위임 체계, 고액 시장 전환, 리더 후보 3명, 계약관리 직원</td></tr>
-                        <tr><td><span class="badge badge-green">2단계 확장</span></td><td>6~18개월</td><td>700만원</td><td>3,000만원</td><td>팀장 3~4명, 리크루팅 퍼널 상시화, 법인 전문가 제휴, 컴플라이언스 전담</td></tr>
-                        <tr><td><span class="badge badge-orange">3단계 도약</span></td><td>18~36개월</td><td>1,000만원</td><td>5,000만원</td><td>팀장 6명 이상(2세대 리더), 법인보험대리점 체계 정비, 대표는 전략·고액·리더 육성 집중</td></tr>
+                        <tr><td><span class="badge badge-blue">1단계 기반</span></td><td>0~6개월</td><td>400만원</td><td>1,100만원</td><td>시간 블록·위임 체계, 고액 시장 전환, 리더 후보 3명, 계약관리 직원</td></tr>
+                        <tr><td><span class="badge badge-green">2단계 확장</span></td><td>6~18개월</td><td>700만원</td><td>1,500만원</td><td>팀장 2~3명, 리크루팅 퍼널 상시화, 법인 전문가 제휴, 유지율·품질 관리 체계</td></tr>
+                        <tr><td><span class="badge badge-orange">3단계 도약</span></td><td>18~36개월</td><td>1,000만원</td><td>2,000만원</td><td>팀장 3명 안팎, 대표는 고액 영업·리더 육성 집중, 이후 조직 확장 여부 재판단</td></tr>
                     </tbody>
                 </table></div>
-                <div class="notice notice-warning">⚠️ 개인·조직 모두 36개월 동안 <strong>월 약 5% 복리 성장</strong>이 필요합니다(24개월이면 월 약 8%). 현재 정착률·평균 생산에 따라 일정은 달라지므로 분기마다 수정하세요.</div>
+                <div class="notice notice-warning">⚠️ 36개월 동안 개인은 <strong>월 약 5.4%</strong>, 조직은 <strong>월 약 2.6%</strong> 복리 성장이 필요합니다(24개월이면 개인 약 8%, 조직 약 4%). 현재 정착률·평균 생산에 따라 일정은 달라지므로 분기마다 수정하세요.</div>
             </div>
 
             <div class="check-box" data-store="ceo-check">
