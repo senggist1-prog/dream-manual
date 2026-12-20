@@ -2566,9 +2566,9 @@
                 <div class="calc-grid">
                     <label>시나리오
                         <select id="g-preset" onchange="applyPreset()">
-                            <option value="c">보수 (시책 최저, 13~15차 시책 제외)</option>
+                            <option value="c">보수 (시책 모두 최저)</option>
                             <option value="m">중간</option>
-                            <option value="o">낙관 (시책 최고, 13~15차 시책 포함)</option>
+                            <option value="o">낙관 (시책 모두 최고)</option>
                         </select>
                     </label>
                     <label>목표 연봉(억원) <small>총수수료 수입 기준</small><input type="number" id="g-target" value="20" step="0.5" oninput="calcGoal()"></label>
@@ -2581,7 +2581,7 @@
                     <label>본인 판매 · 초회 수수료(%)<input type="number" id="g-p-init" value="680" oninput="calcGoal()"></label>
                     <label>본인 판매 · 시책+추가시책(%)<input type="number" id="g-p-bonus" value="300" oninput="calcGoal()"></label>
                     <label>본인 판매 · 13~15차 수수료(%)<input type="number" id="g-p-13" value="170" oninput="calcGoal()"></label>
-                    <label>본인 판매 · 13~15차 시책(%) <small>의미 확인 필요</small><input type="number" id="g-p-b13" value="0" oninput="calcGoal()"></label>
+                    <label>본인 판매 · 13~15차 시책(%) <small>수수료와 별도 지급</small><input type="number" id="g-p-b13" value="400" oninput="calcGoal()"></label>
                     <label>조직 마진 · 익월(%)<input type="number" id="g-o-m1" value="80" oninput="calcGoal()"></label>
                     <label>조직 마진 · 13~15차(%)<input type="number" id="g-o-m13" value="230" oninput="calcGoal()"></label>
                     <label>비용 비율(%) <small>총수입 기준이면 0</small><input type="number" id="g-cost" value="0" oninput="calcGoal()"></label>
@@ -3198,9 +3198,9 @@
     const pct = x => (x * 100).toFixed(1) + '%';
 
     const PRESETS = {
-        c: { bonus: 300, p13: 170, b13: 0,   m1: 80, m13: 230 },
-        m: { bonus: 350, p13: 170, b13: 0,   m1: 80, m13: 265 },
-        o: { bonus: 400, p13: 170, b13: 400, m1: 80, m13: 300 }
+        c: { bonus: 300, p13: 170, b13: 400, m1: 80, m13: 230 },
+        m: { bonus: 350, p13: 170, b13: 600, m1: 80, m13: 265 },
+        o: { bonus: 400, p13: 170, b13: 800, m1: 80, m13: 300 }
     };
     function applyPreset() {
         const p = PRESETS[$id('g-preset').value];
