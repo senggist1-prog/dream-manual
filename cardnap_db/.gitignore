@@ -1,0 +1,6 @@
+config.json
+progress.json
+*.tmp
+결과_*.xlsx
+__pycache__/
+.pytest_cache/
