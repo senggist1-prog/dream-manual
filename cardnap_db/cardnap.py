@@ -39,6 +39,7 @@ CONFIG_PATH = BASE / "config.json"
 PROGRESS_PATH = BASE / "progress.json"
 IMAGES_DIR = BASE / "images"
 CONFIG_VERSION = 2
+SETTINGS_REV = 2  # 기본값이 바뀔 때 올린다(예전 config.json 의 값을 한 번만 옮겨 준다)
 
 # ---- 결과 분류 -------------------------------------------------------------
 S_OK = "승인완료"
@@ -80,6 +81,7 @@ DEFAULT_STEPS = [
 
 DEFAULT_CONFIG = {
     "version": CONFIG_VERSION,
+    "settings_rev": SETTINGS_REV,
     "sheet": "DB손보",
     "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력) | press(한 글자씩 누르기)
     "paste_key": ["ctrl", "v"],    # 붙여넣기 단축키. 막히면 ["shift", "insert"]
@@ -93,7 +95,7 @@ DEFAULT_CONFIG = {
     "open_timeout": 10,            # 새 창이 뜨기를 기다리는 최대 시간(초)
     "check_timeout": 10,           # 팝업 이미지를 찾는 최대 시간(초)
     "start_delay": 5,
-    "expiry_format": "MMYY",       # MMYY | YYMM | MM/YY | YY/MM | YYYYMM
+    "expiry_format": "YYYYMM",     # DB손보 전산 형식: 2031년 5월 -> 203105. (MMYY | YYMM | MM/YY | YY/MM | YYYYMM)
     "birth_digits": 6,             # 주민번호 앞 몇 자리를 쓸지 (뒷자리는 읽자마자 버린다)
     "policy_regex": r"(?<!\d)\d{12}(?!\d)",
     "max_consecutive_fail": 5,
@@ -118,6 +120,10 @@ def load_cfg() -> dict:
     if CONFIG_PATH.exists():
         saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         if saved.get("version") == CONFIG_VERSION:
+            if saved.get("settings_rev", 1) < SETTINGS_REV:  # 예전 기본값(MMYY)을 DB손보 형식으로 한 번만 바꿔 준다
+                if saved.get("expiry_format") == "MMYY":
+                    saved["expiry_format"] = "YYYYMM"
+                saved["settings_rev"] = SETTINGS_REV
             cfg.update(saved)
         else:
             print("※ 프로그램이 바뀌어 예전 설정(config.json)을 쓸 수 없습니다. setup.bat 을 다시 실행하세요.")

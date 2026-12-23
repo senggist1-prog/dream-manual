@@ -154,7 +154,7 @@ def test_dry_run_stops_before_approve_and_closes_windows(tmp_path, cfg):
     assert res[0]["결과"] == cn.S_DRY
     assert "approve_btn" not in clicks(drv) and "receipt_btn" not in clicks(drv)
     assert ("fill", "card_field", VISA) in drv.actions
-    assert ("fill", "expiry_field", "0928") in drv.actions
+    assert ("fill", "expiry_field", "202809") in drv.actions
     assert clicks(drv) == ["search_btn", "deposit_btn", "credit_btn"]
     assert drv.actions.count(("close",)) == 2 and drv.opened == 0  # 연 창 2개를 모두 닫음
 
@@ -328,3 +328,20 @@ def test_probe_shape_choice():
     assert cn.apply_probe_shape(c, 2)["warmup_keys"] == 5  # 상한
     assert cn.apply_probe_shape(cn.load_cfg(), 3)["drop_leading_blank"] is True
     assert cn.apply_probe_shape(cn.load_cfg(), 1)["warmup_keys"] == 1
+
+
+def test_expiry_default_is_yyyymm_for_db():
+    cfg = cn.load_cfg()
+    assert cfg["expiry_format"] == "YYYYMM"
+    assert cn.format_expiry(31, 5, cfg["expiry_format"]) == "203105"
+    assert cn.format_expiry(*cn.parse_expiry("31년5월"), "YYYYMM") == "203105"
+    assert cn.format_expiry(*cn.parse_expiry("2031년10월"), "YYYYMM") == "203110"
+
+
+def test_old_saved_expiry_format_is_migrated_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(cn, "CONFIG_PATH", tmp_path / "config.json")
+    (tmp_path / "config.json").write_text('{"version": 2, "expiry_format": "MMYY"}', encoding="utf-8")
+    assert cn.load_cfg()["expiry_format"] == "YYYYMM"
+    # 사용자가 이후 직접 바꾼 값(settings_rev 최신)은 건드리지 않는다
+    (tmp_path / "config.json").write_text('{"version": 2, "settings_rev": 2, "expiry_format": "MMYY"}', encoding="utf-8")
+    assert cn.load_cfg()["expiry_format"] == "MMYY"
