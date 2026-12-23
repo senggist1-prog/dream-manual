@@ -5,11 +5,16 @@
 하나씩 읽어 마우스/키보드로 대신 입력한다. 브라우저를 원격 제어하지 않으므로
 전산 쪽에서 자동화 브라우저로 감지되지 않는다.
 
+한 건의 흐름(DB손보 전산):
+  증권번호 입력 → 검색(새 창) → [입금처리](새 창) → [신용카드] → 카드번호·유효기간 입력
+  → [카드승인] → [보험료영수] → "수납처리 되었습니다." 팝업 [확인] → 창 닫기 → 다음 건
+
 명령:
-  setup   처음 한 번(PC마다): 화면에서 클릭할 위치를 기록한다.
+  setup   처음 한 번(PC마다): 실제 1건을 직접 진행하면서 클릭 위치와 팝업 모양을 기록한다.
   verify  기록한 위치로 마우스를 옮겨 보며 맞는지 눈으로 확인한다.
+  learn   팝업 문구 이미지를 다시 기록한다.
   check   엑셀만 읽어서 처리 가능한 건/건너뛸 건을 점검한다. (화면은 건드리지 않음)
-  run     실제 입력. 기본은 '연습'(저장 직전에서 멈춤), --live 를 주면 실제 결제.
+  run     자동 입력. 기본은 '연습'([카드승인] 직전에 멈추고 창을 닫음), --live 면 실제 결제.
 
 안전장치: 마우스를 화면 왼쪽 위 구석으로 던지거나 ESC 키를 누르고 있으면 즉시 중단.
 카드번호·주민번호는 로그/결과파일/진행기록에 남기지 않는다.
@@ -32,56 +37,59 @@ from typing import Callable
 BASE = Path(__file__).resolve().parent
 CONFIG_PATH = BASE / "config.json"
 PROGRESS_PATH = BASE / "progress.json"
+IMAGES_DIR = BASE / "images"
+CONFIG_VERSION = 2
 
 # ---- 결과 분류 -------------------------------------------------------------
 S_OK = "승인완료"
-S_PAID = "기납입"
 S_TEMP = "일시오류"
 S_FIX = "정보수정"
-S_FINAL = "최종실패"
 S_MANUAL = "수동확인"
 S_SKIP = "건너뜀"
-S_DRY = "연습(저장안함)"
-S_TRYING = "시도중"  # 저장 버튼을 누르기 직전에 기록. 이 상태로 남으면 중단된 것.
+S_DRY = "연습(결제안함)"
+S_TRYING = "시도중"  # [카드승인]을 누르기 직전에 기록. 이 상태로 남으면 중간에 중단된 것.
 
-DONE_STATUSES = {S_OK, S_PAID}  # 같은 달에 다시 처리하지 않는 상태
-FAIL_STATUSES = {S_TEMP, S_FIX, S_FINAL, S_MANUAL}
+DONE_STATUSES = {S_OK}  # 같은 달에 다시 처리하지 않는 상태
+FAIL_STATUSES = {S_TEMP, S_FIX, S_MANUAL}
 
-# 화면에서 복사한 글자에 이 낱말이 있으면 해당 분류로 본다. 위에서부터 먼저 맞는 것이 적용된다.
-# ※ 실제 DB손보 전산의 문구를 보고 반드시 맞춰야 하는 값(임시 추정치).
-DEFAULT_KEYWORDS = {
-    S_FINAL: ["분실", "정지카드", "정지 카드", "해지카드", "사용불가", "거래불가"],
-    S_TEMP: ["한도초과", "한도 초과", "잔액부족", "잔액 부족", "일시적"],
-    S_PAID: ["이미 납입", "기납입", "이미 수납", "이미 결제"],
-    S_FIX: ["유효기간", "카드번호를 확인", "카드번호 확인", "조회된 계약이 없", "일치하지 않"],
-    S_OK: ["승인완료", "승인 완료", "결제가 완료", "수납 완료", "수납완료", "정상적으로 처리"],
-}
+BTN_OK, BTN_TEMP, BTN_FIX, BTN_OTHER, BTN_STOP = (
+    "성공, 계속 진행", "실패-한도/잔액", "실패-카드정보", "실패-기타", "중단")
 
+# 한 건의 동작 순서. at = 클릭/입력할 위치 이름, opens_window = 누르면 새 창이 떠야 함.
 DEFAULT_STEPS = [
-    {"do": "fill", "at": "policy_field", "value": "policy", "desc": "증권번호를 입력하는 칸"},
-    {"do": "click", "at": "search_btn", "desc": "증권번호 조회(검색) 버튼"},
-    {"do": "wait", "sec": "after_search"},
-    {"do": "fill", "at": "card_field", "value": "card", "desc": "카드번호를 입력하는 칸"},
-    {"do": "fill", "at": "expiry_field", "value": "expiry", "desc": "카드 유효기간을 입력하는 칸"},
-    {"do": "fill", "at": "birth_field", "value": "birth", "desc": "생년월일(또는 사업자번호)을 입력하는 칸",
+    {"do": "fill", "at": "policy_field", "value": "policy", "desc": "① 증권번호를 입력하는 칸"},
+    {"do": "click", "at": "search_btn", "opens_window": True, "desc": "② 증권번호 [검색] 버튼 (누르면 새 창이 뜹니다)"},
+    {"do": "click", "at": "deposit_btn", "opens_window": True, "desc": "③ 새 창의 [입금처리] 버튼 (누르면 또 새 창이 뜹니다)"},
+    {"do": "click", "at": "credit_btn", "desc": "④ [신용카드] 버튼"},
+    {"do": "wait", "sec": "after_card_tab"},
+    {"do": "fill", "at": "card_field", "value": "card", "desc": "⑤ 신용카드번호를 입력하는 칸"},
+    {"do": "fill", "at": "expiry_field", "value": "expiry", "desc": "⑥ 유효기간을 입력하는 칸"},
+    {"do": "fill", "at": "birth_field", "value": "birth", "desc": "⑥-1 생년월일(또는 사업자번호)을 입력하는 칸",
      "ask": "카드 입력 화면에 생년월일(또는 사업자번호) 입력칸이 있습니까?", "enabled": False},
-    {"do": "save", "at": "save_btn", "desc": "저장(결제) 버튼"},
-    {"do": "wait", "sec": "after_save"},
-    {"do": "read", "at": "blank_area",
-     "desc": "화면에서 버튼·입력칸이 없는 빈 곳(결과 글자를 복사하려고 눌러도 안전한 곳)"},
-    {"do": "click", "at": "confirm_btn", "desc": "저장 후 뜨는 팝업의 확인 버튼",
-     "ask": "저장 후 확인 팝업(확인 버튼)이 뜹니까?", "enabled": False},
-    {"do": "click", "at": "back_btn", "desc": "다음 건을 위해 증권번호 입력 화면으로 돌아가는 버튼",
-     "ask": "한 건 처리 후 증권번호 입력 화면으로 돌아가려면 눌러야 하는 버튼이 있습니까?", "enabled": False},
+    {"do": "commit", "at": "approve_btn", "desc": "⑦ [카드승인] 버튼 (실제 결제가 일어나는 버튼)"},
+    {"do": "wait", "sec": "after_approve"},
+    {"do": "check", "image": "approve_ok", "desc": "카드승인 결과"},
+    {"do": "click", "at": "receipt_btn", "desc": "⑧ [보험료영수] 버튼"},
+    {"do": "wait", "sec": "after_receipt"},
+    {"do": "check", "image": "receipt_ok", "desc": "\"수납처리 되었습니다.\" 팝업"},
+    {"do": "click", "at": "popup_ok_btn", "desc": "⑨ 그 팝업의 [확인] 버튼"},
+    {"do": "close_window", "desc": "카드 입력 창 닫기"},
+    {"do": "close_window", "desc": "처음 검색으로 열린 창 닫기",
+     "ask": "카드 입력 창을 닫은 뒤, 검색으로 열린 창도 따로 닫아야 합니까?", "enabled": False},
 ]
 
 DEFAULT_CONFIG = {
+    "version": CONFIG_VERSION,
     "sheet": "DB손보",
     "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력). 보안키보드가 붙여넣기를 막으면 type
     "action_delay": 0.5,           # 동작 사이 대기(초)
-    "after_search": 2.5,           # 조회 후 화면이 바뀔 때까지 대기(초)
-    "after_save": 3.0,             # 저장 후 결과가 뜰 때까지 대기(초)
-    "start_delay": 5,              # 시작 전 크롬을 앞으로 가져올 시간(초)
+    "after_open": 1.2,             # 새 창이 뜬 뒤 화면이 그려질 때까지(초)
+    "after_card_tab": 1.0,
+    "after_approve": 4.0,          # [카드승인] 뒤 결과가 뜰 때까지(초)
+    "after_receipt": 3.0,          # [보험료영수] 뒤 팝업이 뜰 때까지(초)
+    "open_timeout": 10,            # 새 창이 뜨기를 기다리는 최대 시간(초)
+    "check_timeout": 10,           # 팝업 이미지를 찾는 최대 시간(초)
+    "start_delay": 5,
     "expiry_format": "MMYY",       # MMYY | YYMM | MM/YY | YY/MM | YYYYMM
     "birth_digits": 6,             # 주민번호 앞 몇 자리를 쓸지 (뒷자리는 읽자마자 버린다)
     "policy_regex": r"(?<!\d)\d{12}(?!\d)",
@@ -90,7 +98,6 @@ DEFAULT_CONFIG = {
     "points": {},
     "screen": None,
     "steps": DEFAULT_STEPS,
-    "keywords": DEFAULT_KEYWORDS,
 }
 
 
@@ -98,16 +105,28 @@ class StopRequested(Exception):
     """사용자가 중단을 요청함(ESC, 중단 버튼)."""
 
 
+class StepFailed(Exception):
+    """화면이 예상과 달라 자동으로 계속할 수 없음(새 창이 안 뜸 등)."""
+
+
 # ---- 설정/진행기록 ---------------------------------------------------------
 def load_cfg() -> dict:
     cfg = json.loads(json.dumps(DEFAULT_CONFIG))
     if CONFIG_PATH.exists():
-        cfg.update(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
+        saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if saved.get("version") == CONFIG_VERSION:
+            cfg.update(saved)
+        else:
+            print("※ 프로그램이 바뀌어 예전 설정(config.json)을 쓸 수 없습니다. setup.bat 을 다시 실행하세요.")
     return cfg
 
 
 def save_cfg(cfg: dict) -> None:
     CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def active_steps(cfg: dict) -> list[dict]:
+    return [s for s in cfg["steps"] if s.get("enabled", True)]
 
 
 def load_progress(path: Path | None = None) -> dict:
@@ -295,18 +314,6 @@ def job_value(job: Job, field: str, cfg: dict) -> str:
     raise KeyError(field)
 
 
-def classify(text: str, cfg: dict) -> tuple[str, str]:
-    """화면에서 복사한 글자를 결과 분류로 바꾼다. 못 맞추면 수동확인."""
-    if not text.strip():
-        return S_MANUAL, "화면 글자를 읽지 못함(팝업창 등) - 전산에서 직접 확인"
-    flat = re.sub(r"\s+", " ", text)
-    for status, words in cfg["keywords"].items():
-        for w in words:
-            if w in flat:
-                return status, f"화면 문구 감지: {w}"
-    return S_MANUAL, "결과 문구를 판별하지 못함 - 전산에서 직접 확인"
-
-
 # ---- 화면 조작 -------------------------------------------------------------
 def set_dpi_aware() -> None:
     """윈도우 배율(125% 등)과 상관없이 같은 좌표계를 쓰도록 한다."""
@@ -330,6 +337,29 @@ def esc_held() -> bool:
         return False
 
 
+def chrome_window_count() -> int | None:
+    """보이는 크롬/엣지 창 개수(윈도우 전용). 새 창이 떴는지/닫혔는지 확인하는 데 쓴다."""
+    if os.name != "nt":
+        return None
+    try:
+        user32 = ctypes.windll.user32
+        count = [0]
+        proc_t = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+        def cb(hwnd, _):
+            if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                buf = ctypes.create_unicode_buffer(64)
+                user32.GetClassNameW(hwnd, buf, 64)
+                if buf.value == "Chrome_WidgetWin_1":
+                    count[0] += 1
+            return True
+
+        user32.EnumWindows(proc_t(cb), 0)
+        return count[0]
+    except Exception:
+        return None
+
+
 class Driver:
     """실제 마우스·키보드 조작. 테스트에서는 같은 메서드를 가진 가짜로 바꿔 끼운다."""
 
@@ -342,6 +372,8 @@ class Driver:
         pyautogui.FAILSAFE = True
         pyautogui.PAUSE = 0.05
         self.pg, self.clip, self.cfg = pyautogui, pyperclip, cfg
+        self.opened = 0
+        self._no_cv = False
         size = list(pyautogui.size())
         if cfg.get("screen") and list(cfg["screen"]) != size:
             sys.exit(f"화면 해상도가 설정할 때({cfg['screen']})와 다릅니다({size}). setup 을 다시 하세요.")
@@ -351,6 +383,9 @@ class Driver:
         if not p:
             sys.exit(f"'{name}' 위치가 기록되어 있지 않습니다. setup.bat 을 먼저 실행하세요.")
         return p[0], p[1]
+
+    def begin_job(self) -> None:
+        self.opened = 0
 
     def pause(self, sec: float) -> None:
         end = time.time() + sec
@@ -363,6 +398,46 @@ class Driver:
         self.pause(self.cfg["action_delay"])
         self.pg.click(*self._pt(name))
 
+    def click_open(self, name: str) -> None:
+        """누르면 새 창이 떠야 하는 버튼. 새 창이 안 뜨면 더 진행하지 않고 멈춘다."""
+        before = chrome_window_count()
+        self.click(name)
+        if before is None:
+            self.pause(self.cfg["after_open"] + 1.5)
+            self.opened += 1
+            return
+        end = time.time() + self.cfg["open_timeout"]
+        while time.time() < end:
+            self.pause(0.3)
+            if chrome_window_count() > before:
+                self.pause(self.cfg["after_open"])
+                self.opened += 1
+                return
+        raise StepFailed("새 창이 열리지 않았습니다(버튼 위치 또는 입력값 확인 필요)")
+
+    def close_window(self) -> None:
+        """Ctrl+W 로 맨 앞 창을 닫는다. 이 건에서 연 창이 없으면 메인 창이 닫힐 수 있어 하지 않는다."""
+        if self.opened <= 0:
+            raise StepFailed("닫을 팝업창이 없어 창 닫기를 건너뜀(안전장치)")
+        before = chrome_window_count()
+        self.pause(self.cfg["action_delay"])
+        self.pg.hotkey("ctrl", "w")
+        if before is not None:
+            end = time.time() + 5
+            while time.time() < end:
+                self.pause(0.3)
+                if chrome_window_count() < before:
+                    break
+            else:
+                raise StepFailed("창이 닫히지 않았습니다")
+        else:
+            self.pause(1.0)
+        self.opened -= 1
+
+    def close_opened(self) -> None:
+        while self.opened > 0:
+            self.close_window()
+
     def fill(self, name: str, text: str) -> None:
         self.click(name)
         self.pg.hotkey("ctrl", "a")
@@ -372,15 +447,28 @@ class Driver:
         else:
             self.pg.write(text, interval=0.05)
 
-    def read_text(self, name: str) -> str:
-        self.clip.copy("")
-        self.click(name)
-        self.pg.hotkey("ctrl", "a")
-        self.pg.hotkey("ctrl", "c")
-        self.pause(0.4)
-        text = self.clip.paste()
-        self.pg.click(*self._pt(name))  # 선택 해제
-        return text or ""
+    def wait_image(self, name: str, timeout: float) -> bool | None:
+        """기록해 둔 팝업 이미지가 화면에 나타나는지. 이미지를 기록하지 않았으면 None."""
+        path = IMAGES_DIR / f"{name}.png"
+        if not path.exists():
+            return None
+        end = time.time() + timeout
+        while True:
+            try:
+                if self._no_cv:
+                    found = self.pg.locateOnScreen(str(path))
+                else:
+                    found = self.pg.locateOnScreen(str(path), confidence=0.9)
+            except NotImplementedError:  # OpenCV 없음 -> 정확히 같은 그림만 찾는다
+                self._no_cv = True
+                continue
+            except Exception:  # ImageNotFoundException 등
+                found = None
+            if found:
+                return True
+            if time.time() >= end:
+                return False
+            self.pause(0.4)
 
     def ask(self, msg: str, buttons: list[str]) -> str:
         try:
@@ -397,38 +485,58 @@ class Driver:
 
 
 # ---- 실행 본체 -------------------------------------------------------------
+CARD_NOTE = " ※ 카드 승인이 이미 진행됐을 수 있습니다. 전산에서 수납 여부를 반드시 확인하세요."
+
+
 def process_job(job: Job, cfg: dict, drv, live: bool, confirm_this: bool,
                 progress: dict, key: str, label: str) -> tuple[str, str]:
-    text = ""
-    for st in cfg["steps"]:
-        if not st.get("enabled", True):
-            continue
-        d = st["do"]
-        if d == "fill":
-            drv.fill(st["at"], job_value(job, st["value"], cfg))
-        elif d == "click":
-            drv.click(st["at"])
-        elif d == "wait":
-            sec = st["sec"]
-            drv.pause(cfg[sec] if isinstance(sec, str) else sec)
-        elif d == "save":
-            if not live:
-                return S_DRY, "연습 모드: 저장 직전에서 멈춤"
-            if confirm_this:
-                ans = drv.ask(f"{label}\n화면에 입력된 내용을 확인하세요.\n저장(실제 결제)할까요?",
-                              ["저장", "이 건 건너뜀", "중단"])
-                if ans == "이 건 건너뜀":
-                    return S_SKIP, "사용자가 건너뜀"
-                if ans != "저장":
+    committed = False
+    drv.begin_job()
+    try:
+        for st in active_steps(cfg):
+            d = st["do"]
+            if d == "fill":
+                drv.fill(st["at"], job_value(job, st["value"], cfg))
+            elif d == "click":
+                (drv.click_open if st.get("opens_window") else drv.click)(st["at"])
+            elif d == "wait":
+                sec = st["sec"]
+                drv.pause(cfg[sec] if isinstance(sec, str) else sec)
+            elif d == "close_window":
+                drv.close_window()
+            elif d == "commit":
+                if not live:
+                    drv.close_opened()
+                    return S_DRY, "연습 모드: [카드승인] 직전까지 입력하고 열린 창을 닫음"
+                if confirm_this:
+                    ans = drv.ask(f"{label}\n화면에 입력된 내용을 확인하세요.\n[카드승인]을 눌러 실제로 결제할까요?",
+                                  ["결제 진행", "이 건 건너뜀", "중단"])
+                    if ans == "이 건 건너뜀":
+                        drv.close_opened()
+                        return S_SKIP, "사용자가 건너뜀"
+                    if ans != "결제 진행":
+                        raise StopRequested()
+                # 승인 버튼을 누르기 직전에 먼저 기록: 이 뒤에 프로그램이 죽어도 같은 건을 두 번 결제하지 않는다.
+                progress[key] = {"status": S_TRYING, "time": dt.datetime.now().isoformat(timespec="seconds")}
+                save_progress(progress)
+                committed = True
+                drv.click(st["at"])
+            elif d == "check":
+                if drv.wait_image(st["image"], cfg["check_timeout"]) is True:
+                    continue
+                # 자동으로 확인하지 못하면 절대 그냥 넘어가지 않고 사람에게 묻는다.
+                ans = drv.ask(f"{label}\n[{st['desc']}]를 자동으로 확인하지 못했습니다.\n화면을 직접 보고 선택하세요."
+                              + (CARD_NOTE if committed else ""),
+                              [BTN_OK, BTN_TEMP, BTN_FIX, BTN_OTHER, BTN_STOP])
+                if ans == BTN_OK:
+                    continue
+                if ans == BTN_STOP:
                     raise StopRequested()
-            # 저장 직전에 먼저 기록: 이 뒤에 프로그램이 죽어도 같은 건을 두 번 결제하지 않는다.
-            progress[key] = {"status": S_TRYING, "time": dt.datetime.now().isoformat(timespec="seconds")}
-            save_progress(progress)
-            drv.click(st["at"])
-        elif d == "read":
-            if live:
-                text = drv.read_text(st["at"])
-    return classify(text, cfg)
+                status = {BTN_TEMP: S_TEMP, BTN_FIX: S_FIX}.get(ans, S_MANUAL)
+                return status, f"사용자 판단: {ans} ({st['desc']})" + (CARD_NOTE if committed else "")
+    except StepFailed as e:
+        return S_MANUAL, str(e) + (CARD_NOTE if committed else "")
+    return S_OK, "수납처리 완료"
 
 
 def run_jobs(jobs: list[Job], cfg: dict, drv, live: bool, progress: dict, month: str,
@@ -455,22 +563,26 @@ def run_jobs(jobs: list[Job], cfg: dict, drv, live: bool, progress: dict, month:
                 emit(job, S_SKIP, f"이번 달 이미 처리됨({prev})")
                 continue
             if prev == S_TRYING:
-                emit(job, S_MANUAL, "이전 실행에서 저장 도중 중단됨 - 전산에서 결제 여부를 직접 확인하세요")
+                emit(job, S_MANUAL, "이전 실행에서 카드승인 도중 중단됨 - 전산에서 결제·수납 여부를 직접 확인하세요")
                 continue
             label = f"{mask_name(job.name)} / {mask_policy(job.policy)}"
             status, detail = process_job(job, cfg, drv, live, processed < confirm_first, progress, key, label)
             processed += 1
-            if status == S_MANUAL:
-                ans = drv.ask(f"{label}\n결과를 자동으로 판별하지 못했습니다.\n전산 화면에서 직접 확인한 뒤 버튼을 누르세요.",
-                              ["확인했음, 다음 건", "중단"])
-                if ans == "중단":
-                    emit(job, status, detail)
-                    raise StopRequested()
-            if live:
+            if live and status in FAIL_STATUSES:
+                emit(job, status, detail)
+                ans = drv.ask(f"{label}\n결과: {status}\n{detail}\n\n열려 있는 팝업창 등을 직접 정리한 뒤 버튼을 누르세요.",
+                              ["정리했음, 다음 건", "중단"])
                 progress[key] = {"status": status, "time": dt.datetime.now().isoformat(timespec="seconds")}
                 save_progress(progress)
-            emit(job, status, detail)
-            consecutive_fail = consecutive_fail + 1 if status in FAIL_STATUSES else 0
+                consecutive_fail += 1
+                if ans == "중단":
+                    raise StopRequested()
+            else:
+                if live and status != S_SKIP:
+                    progress[key] = {"status": status, "time": dt.datetime.now().isoformat(timespec="seconds")}
+                    save_progress(progress)
+                emit(job, status, detail)
+                consecutive_fail = consecutive_fail + 1 if status in FAIL_STATUSES else 0
             if consecutive_fail >= cfg["max_consecutive_fail"]:
                 print(f"\n연속 {consecutive_fail}건 실패 - 로그인 만료나 화면 변경일 수 있어 중단합니다.")
                 break
@@ -489,7 +601,7 @@ def write_results(results: list[dict], path: Path) -> None:
     ws.append(heads)
     for r in results:
         ws.append([r[h] for h in heads])
-    for col, w in zip("ABCDEFG", (6, 10, 16, 8, 14, 48, 20)):
+    for col, w in zip("ABCDEFG", (6, 10, 16, 8, 14, 60, 20)):
         ws.column_dimensions[col].width = w
     wb.save(path)
 
@@ -502,6 +614,37 @@ def ask_yn(q: str) -> bool:
             return a == "y"
 
 
+def _countdown(secs: int, text: str):
+    import pyautogui
+
+    for i in range(secs, 0, -1):
+        print(f"   {i}초 후 {text}...", end="\r", flush=True)
+        time.sleep(1)
+    x, y = pyautogui.position()
+    print(" " * 60, end="\r")
+    return int(x), int(y)
+
+
+def _capture_image(name: str, desc: str, countdown: int) -> None:
+    import pyautogui
+
+    print(f"\n▶ 팝업 모양 기록: {desc}")
+    print("   이 문구가 화면에 떠 있는 상태여야 합니다. 건너뛰려면 s + Enter (건너뛰면 그때마다 사람이 확인합니다)")
+    if input("   Enter=기록 / s=건너뜀 > ").strip().lower() == "s":
+        return
+    x1, y1 = _countdown(countdown, "문구 글자 영역의 '왼쪽 위' 모서리를 기록합니다(마우스를 올려두세요)")
+    print(f"   왼쪽 위 기록: ({x1}, {y1})")
+    x2, y2 = _countdown(countdown, "문구 글자 영역의 '오른쪽 아래' 모서리를 기록합니다")
+    print(f"   오른쪽 아래 기록: ({x2}, {y2})")
+    w, h = x2 - x1, y2 - y1
+    if w < 8 or h < 8:
+        print("   영역이 너무 작거나 순서가 반대입니다. 이 항목은 건너뜁니다(나중에 learn.bat 으로 다시 기록 가능).")
+        return
+    IMAGES_DIR.mkdir(exist_ok=True)
+    pyautogui.screenshot(region=(x1, y1, w, h)).save(IMAGES_DIR / f"{name}.png")
+    print(f"   저장됨: images/{name}.png")
+
+
 def cmd_setup(args) -> None:
     set_dpi_aware()
     import pyautogui
@@ -510,42 +653,72 @@ def cmd_setup(args) -> None:
     for st in cfg["steps"]:
         if "ask" in st:
             st["enabled"] = ask_yn(st["ask"])
-    wanted: dict[str, str] = {}
-    for st in cfg["steps"]:
-        if st.get("enabled", True) and "at" in st:
-            wanted.setdefault(st["at"], st["desc"])
-    print("\n평소 쓰는 크롬을 최대화(전체화면)한 상태로, 전산에 로그인해 증권번호 입력 화면을 띄워 두세요.")
-    print("각 항목마다 안내가 나오면 카운트다운 동안 크롬으로 가서 해당 위치에 마우스를 올려두면 됩니다.")
-    input("준비되면 Enter > ")
-    cfg["points"] = {}
-    for name, desc in wanted.items():
-        print(f"\n▶ {desc}")
-        print("   (카드 입력칸·저장 버튼은 해당 화면으로 넘어가야 보입니다. 안 보이면 직접 그 화면까지 이동해 두세요.)")
-        for i in range(args.countdown, 0, -1):
-            print(f"   {i}초 후 마우스 위치를 기록합니다...", end="\r", flush=True)
-            time.sleep(1)
-        x, y = pyautogui.position()
-        cfg["points"][name] = [int(x), int(y)]
-        print(f"   기록됨: ({x}, {y})            ")
-    cfg["screen"] = list(pyautogui.size())
+    print("""
+※ 이 설정은 '실제 1건을 평소처럼 직접 결제하면서' 진행합니다.
+   - 아직 수납하지 않은 실제 건 하나를 준비하세요. (이 단계에서는 카드 결제가 실제로 일어납니다)
+   - 각 단계에서: 안내를 읽고 Enter → 카운트다운 동안 해당 버튼/칸 위에 마우스를 올려둠 → 위치 기록
+                  → 그 버튼을 직접 눌러 다음 화면으로 진행 → Enter
+   - 크롬은 최대화한 상태, 전산에 로그인해 증권번호 입력 화면에서 시작합니다.""")
+    input("\n준비되면 Enter > ")
+    pts: dict[str, list[int]] = {}
+    for st in active_steps(cfg):
+        d, at = st["do"], st.get("at")
+        if d == "check" and st.get("image"):
+            _capture_image(st["image"], st["desc"], args.countdown)
+            continue
+        if d == "close_window":
+            print(f"\n▶ {st['desc']}: 지금 직접 그 창을 닫아 주세요(Ctrl+W 또는 창의 X).")
+            input("   닫았으면 Enter > ")
+            continue
+        if not at or at in pts:
+            continue
+        print(f"\n▶ {st['desc']}")
+        input("   Enter 를 누르면 카운트다운이 시작됩니다. 그 안에 해당 위치에 마우스를 올려두세요 > ")
+        x, y = _countdown(args.countdown, "마우스 위치를 기록합니다")
+        pts[at] = [x, y]
+        print(f"   기록됨: ({x}, {y})")
+        if d == "commit":
+            input("   ⇒ 이제 [카드승인]을 직접 누르세요(실제 결제). 결과가 뜨면 Enter > ")
+        elif d == "click":
+            input("   ⇒ 이제 그 버튼을 직접 눌러 진행하세요. 화면이 넘어가면 Enter > ")
+        elif d == "fill":
+            input("   ⇒ 이 칸에 실제 값을 직접 입력해 두세요. 끝나면 Enter > ")
+    cfg["points"], cfg["screen"] = pts, list(pyautogui.size())
     save_cfg(cfg)
     print(f"\n저장 완료: {CONFIG_PATH}\n이어서 verify.bat 으로 위치가 맞는지 확인하세요.")
+
+
+def cmd_learn(args) -> None:
+    set_dpi_aware()
+    cfg = load_cfg()
+    names = {s["image"]: s["desc"] for s in cfg["steps"] if s["do"] == "check"}
+    if args.name not in names:
+        sys.exit(f"이름은 {', '.join(names)} 중 하나여야 합니다.")
+    _capture_image(args.name, names[args.name], args.countdown)
 
 
 def cmd_verify(args) -> None:
     set_dpi_aware()
     cfg = load_cfg()
+    missing = [s["at"] for s in active_steps(cfg) if s.get("at") and s["at"] not in cfg["points"]]
+    if missing:
+        sys.exit("기록되지 않은 위치가 있습니다. setup.bat 을 다시 실행하세요: " + ", ".join(missing))
     drv = Driver(cfg)
-    print("기록된 위치로 마우스를 옮깁니다(클릭하지 않음). 크롬을 앞으로 가져오세요.")
+    print("기록된 위치로 마우스를 옮깁니다(클릭하지 않음). 새 창들의 위치는 실제 실행 중에 확인하세요.")
+    print("크롬을 앞으로 가져오세요.")
     drv.pause(cfg["start_delay"])
     shown = set()
-    for st in cfg["steps"]:
-        if st.get("enabled", True) and "at" in st and st["at"] not in shown:
+    for st in active_steps(cfg):
+        if st.get("at") and st["at"] not in shown:
             shown.add(st["at"])
             drv.pg.moveTo(*drv._pt(st["at"]), duration=0.6)
             print(f"  → {st['desc']}")
-            drv.pause(1.8)
-    print("모든 위치를 보여드렸습니다. 어긋나면 setup.bat 을 다시 하세요.")
+            drv.pause(1.6)
+    for st in active_steps(cfg):
+        if st["do"] == "check":
+            have = (IMAGES_DIR / f"{st['image']}.png").exists()
+            print(f"  팝업 이미지 [{st['image']}]: {'기록됨' if have else '없음(그때마다 사람이 확인)'}")
+    print("끝났습니다. 어긋나면 setup.bat 을 다시 하세요.")
 
 
 def _select(jobs: list[Job], day: int | None, limit: int | None) -> list[Job]:
@@ -577,8 +750,9 @@ def cmd_check(args) -> None:
 def cmd_run(args) -> None:
     set_dpi_aware()
     cfg = load_cfg()
-    if not cfg["points"]:
-        sys.exit("먼저 setup.bat 으로 화면 위치를 기록하세요.")
+    missing = [s["at"] for s in active_steps(cfg) if s.get("at") and s["at"] not in cfg["points"]]
+    if missing:
+        sys.exit("먼저 setup.bat 으로 화면 위치를 기록하세요. (없는 위치: " + ", ".join(missing) + ")")
     live = args.live
     limit = args.limit if args.limit else (None if live else 1)
     jobs = _select(load_jobs(args.excel, cfg, args.sheet), args.day, limit)
@@ -586,13 +760,14 @@ def cmd_run(args) -> None:
         sys.exit("처리할 건이 없습니다.")
     progress, month = load_progress(), dt.date.today().strftime("%Y%m")
     n_ok = sum(1 for j in jobs if not j.skip_reason)
-    mode = "★실제 결제★" if live else "연습(저장 안 함)"
+    mode = "★실제 결제★" if live else "연습(카드승인 직전에 멈춤)"
     print(f"모드: {mode} / 대상 {len(jobs)}건(처리 가능 {n_ok}건)")
     if live:
-        if input(f'실제로 카드 결제가 {n_ok}건 진행됩니다. 계속하려면 "결제" 라고 입력 > ').strip() != "결제":
+        if input(f'실제로 카드 결제가 최대 {n_ok}건 진행됩니다. 계속하려면 "결제" 라고 입력 > ').strip() != "결제":
             sys.exit("취소했습니다.")
     drv = Driver(cfg)
-    print(f"{cfg['start_delay']}초 안에 크롬 창을 앞으로 가져오세요. (중단: ESC 누르고 있기 / 마우스를 화면 왼쪽 위 구석으로)")
+    print(f"{cfg['start_delay']}초 안에 크롬(증권번호 입력 화면)을 앞으로 가져오세요. "
+          "(중단: ESC 누르고 있기 / 마우스를 화면 왼쪽 위 구석으로)")
     out = Path(args.excel).resolve().with_name(f"결과_{Path(args.excel).stem}_{dt.datetime.now():%Y%m%d_%H%M}.xlsx")
     results: list[dict] = []
     try:
@@ -615,9 +790,13 @@ def main(argv: list[str] | None = None) -> None:
             pass
     ap = argparse.ArgumentParser(description="DB손해보험 카드납 자동 입력 도구")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("setup", help="클릭 위치 기록(PC마다 한 번)")
+    p = sub.add_parser("setup", help="클릭 위치·팝업 모양 기록(PC마다 한 번)")
     p.add_argument("--countdown", type=int, default=8)
     p.set_defaults(fn=cmd_setup)
+    p = sub.add_parser("learn", help="팝업 문구 이미지 다시 기록")
+    p.add_argument("name", choices=["approve_ok", "receipt_ok"])
+    p.add_argument("--countdown", type=int, default=8)
+    p.set_defaults(fn=cmd_learn)
     sub.add_parser("verify", help="기록한 위치 확인").set_defaults(fn=cmd_verify)
     for name, fn, hlp in (("check", cmd_check, "엑셀 점검(화면 조작 없음)"), ("run", cmd_run, "자동 입력")):
         p = sub.add_parser(name, help=hlp)
@@ -628,7 +807,7 @@ def main(argv: list[str] | None = None) -> None:
         if name == "run":
             p.add_argument("--live", action="store_true", help="실제 결제(없으면 연습)")
             p.add_argument("--limit", type=int, help="처리할 최대 건수(연습 기본 1건)")
-            p.add_argument("--confirm-first", type=int, default=3, help="처음 N건은 저장 전 확인(기본 3)")
+            p.add_argument("--confirm-first", type=int, default=3, help="처음 N건은 [카드승인] 전 확인(기본 3)")
     args = ap.parse_args(argv)
     try:
         args.fn(args)

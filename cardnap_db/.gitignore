@@ -4,3 +4,4 @@ progress.json
 결과_*.xlsx
 __pycache__/
 .pytest_cache/
+images/

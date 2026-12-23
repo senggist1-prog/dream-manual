@@ -85,18 +85,15 @@ def test_missing_sheet(tmp_path, cfg):
         cn.load_jobs(f, cfg, sheet="없는시트")
 
 
-def test_classify(cfg):
-    assert cn.classify("결제가 완료되었습니다", cfg)[0] == cn.S_OK
-    assert cn.classify("한도 초과입니다", cfg)[0] == cn.S_TEMP
-    assert cn.classify("분실 신고된 카드", cfg)[0] == cn.S_FINAL
-    assert cn.classify("이미 납입 처리된 건", cfg)[0] == cn.S_PAID
-    assert cn.classify("", cfg)[0] == cn.S_MANUAL
-    assert cn.classify("알 수 없는 문구", cfg)[0] == cn.S_MANUAL
-
-
 class FakeDriver:
-    def __init__(self, screens, answers=None):
-        self.screens, self.actions, self.answers = list(screens), [], list(answers or [])
+    """화면 대신 동작 기록만 남기는 가짜. images: 이름 -> True/False/None(이미지 없음)."""
+
+    def __init__(self, images=None, answers=None, open_fails=False):
+        self.images, self.answers, self.open_fails = images or {}, list(answers or []), open_fails
+        self.actions, self.opened = [], 0
+
+    def begin_job(self):
+        self.opened = 0
 
     def pause(self, sec):
         pass
@@ -104,15 +101,38 @@ class FakeDriver:
     def click(self, name):
         self.actions.append(("click", name))
 
+    def click_open(self, name):
+        if self.open_fails:
+            raise cn.StepFailed("새 창이 열리지 않았습니다")
+        self.actions.append(("click", name))
+        self.opened += 1
+
+    def close_window(self):
+        if self.opened <= 0:
+            raise cn.StepFailed("닫을 팝업창이 없음")
+        self.actions.append(("close",))
+        self.opened -= 1
+
+    def close_opened(self):
+        while self.opened:
+            self.close_window()
+
     def fill(self, name, text):
         self.actions.append(("fill", name, text))
 
-    def read_text(self, name):
-        return self.screens.pop(0)
+    def wait_image(self, name, timeout):
+        return self.images.get(name)
 
     def ask(self, msg, buttons):
         self.actions.append(("ask", buttons[0]))
         return self.answers.pop(0) if self.answers else buttons[0]
+
+
+OK_IMAGES = {"approve_ok": True, "receipt_ok": True}
+
+
+def clicks(drv):
+    return [a[1] for a in drv.actions if a[0] == "click"]
 
 
 def three_jobs(tmp_path, cfg):
@@ -122,63 +142,107 @@ def three_jobs(tmp_path, cfg):
     return cn.load_jobs(f, cfg)
 
 
-def test_dry_run_never_saves(tmp_path, cfg):
-    cfg["points"] = {}
-    drv = FakeDriver([])
+@pytest.fixture
+def prog(tmp_path, monkeypatch):
+    monkeypatch.setattr(cn, "PROGRESS_PATH", tmp_path / "progress.json")
+    return tmp_path / "progress.json"
+
+
+def test_dry_run_stops_before_approve_and_closes_windows(tmp_path, cfg):
+    drv = FakeDriver()
     res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, False, {}, "202612")
     assert res[0]["결과"] == cn.S_DRY
-    assert ("click", "save_btn") not in drv.actions
+    assert "approve_btn" not in clicks(drv) and "receipt_btn" not in clicks(drv)
     assert ("fill", "card_field", VISA) in drv.actions
     assert ("fill", "expiry_field", "0928") in drv.actions
+    assert clicks(drv) == ["search_btn", "deposit_btn", "credit_btn"]
+    assert drv.actions.count(("close",)) == 2 and drv.opened == 0  # 연 창 2개를 모두 닫음
 
 
-def test_live_records_and_blocks_duplicates(tmp_path, cfg, monkeypatch):
-    monkeypatch.setattr(cn, "PROGRESS_PATH", tmp_path / "progress.json")
+def test_live_full_flow_in_order(tmp_path, cfg, prog):
+    drv = FakeDriver(OK_IMAGES)
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_OK
+    assert clicks(drv) == ["search_btn", "deposit_btn", "credit_btn", "approve_btn", "receipt_btn", "popup_ok_btn"]
+    assert drv.actions[-1] == ("close",)
+
+
+def test_second_close_step_when_enabled(tmp_path, cfg, prog):
+    for st in cfg["steps"]:
+        if st["do"] == "close_window":
+            st["enabled"] = True
+    drv = FakeDriver(OK_IMAGES)
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_OK and drv.actions.count(("close",)) == 2
+
+
+def test_never_clicks_receipt_when_approval_unverified_and_user_says_fail(tmp_path, cfg, prog):
+    drv = FakeDriver({"approve_ok": None}, answers=["실패-한도/잔액", "정리했음, 다음 건"])
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_TEMP and "승인이 이미 진행" in res[0]["상세"]
+    assert "receipt_btn" not in clicks(drv)
+    assert ("ask", "정리했음, 다음 건") in drv.actions
+
+
+def test_unverified_but_user_confirms_success_continues(tmp_path, cfg, prog):
+    drv = FakeDriver({"approve_ok": None, "receipt_ok": None})  # ask 기본 = 첫 버튼 = 성공, 계속 진행
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_OK
+    assert "receipt_btn" in clicks(drv) and "popup_ok_btn" in clicks(drv)
+
+
+def test_image_not_found_also_asks(tmp_path, cfg, prog):
+    drv = FakeDriver({"approve_ok": True, "receipt_ok": False}, answers=["중단"])
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res == []  # 중단
+
+
+def test_window_not_opened_is_manual_and_not_charged(tmp_path, cfg, prog):
+    drv = FakeDriver(OK_IMAGES, open_fails=True)
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_MANUAL and "새 창" in res[0]["상세"]
+    assert "approve_btn" not in clicks(drv)
+    assert "승인이 이미 진행" not in res[0]["상세"]  # 승인 전 실패에는 경고문 없음
+
+
+def test_records_and_blocks_duplicates(tmp_path, cfg, prog):
     jobs, progress = three_jobs(tmp_path, cfg), {}
-    drv = FakeDriver(["승인완료", "한도 초과", "결제가 완료되었습니다"])
-    res = cn.run_jobs(jobs, cfg, drv, True, progress, "202612", confirm_first=0)
-    assert [r["결과"] for r in res] == [cn.S_OK, cn.S_TEMP, cn.S_OK]
-    assert ("click", "save_btn") in drv.actions
-    # 같은 달 재실행: 승인완료 건은 건너뛰고 일시오류 건만 다시 시도
-    drv2 = FakeDriver(["승인완료"])
+    res = cn.run_jobs(jobs[:2], cfg, FakeDriver(OK_IMAGES), True, progress, "202612", confirm_first=0)
+    assert [r["결과"] for r in res] == [cn.S_OK, cn.S_OK]
+    drv2 = FakeDriver(OK_IMAGES)
     res2 = cn.run_jobs(jobs, cfg, drv2, True, progress, "202612", confirm_first=0)
-    assert [r["결과"] for r in res2] == [cn.S_SKIP, cn.S_OK, cn.S_SKIP]
-    # 파일에는 원문 증권번호/카드번호가 없다
-    text = (tmp_path / "progress.json").read_text(encoding="utf-8")
-    assert "111111111111" not in text and VISA not in text
+    assert [r["결과"] for r in res2] == [cn.S_SKIP, cn.S_SKIP, cn.S_OK]
+    assert clicks(drv2).count("approve_btn") == 1  # 새 건만 결제
+    text = prog.read_text(encoding="utf-8")
+    assert "111111111111" not in text and VISA not in text  # 원문 미저장
 
 
-def test_crash_between_click_and_result_is_flagged(tmp_path, cfg, monkeypatch):
-    monkeypatch.setattr(cn, "PROGRESS_PATH", tmp_path / "progress.json")
-    jobs, progress = three_jobs(tmp_path, cfg)[:1], {}
-    key = cn.progress_key(jobs[0].policy, "202612")
-    progress[key] = {"status": cn.S_TRYING, "time": "x"}
-    drv = FakeDriver([])
+def test_crash_between_approve_and_result_is_flagged(tmp_path, cfg, prog):
+    jobs = three_jobs(tmp_path, cfg)[:1]
+    progress = {cn.progress_key(jobs[0].policy, "202612"): {"status": cn.S_TRYING, "time": "x"}}
+    drv = FakeDriver(OK_IMAGES)
     res = cn.run_jobs(jobs, cfg, drv, True, progress, "202612", confirm_first=0)
     assert res[0]["결과"] == cn.S_MANUAL and "직접 확인" in res[0]["상세"]
-    assert ("click", "save_btn") not in drv.actions
+    assert "approve_btn" not in clicks(drv) and drv.actions == []
 
 
-def test_confirm_first_can_skip_and_stop(tmp_path, cfg, monkeypatch):
-    monkeypatch.setattr(cn, "PROGRESS_PATH", tmp_path / "progress.json")
-    jobs = three_jobs(tmp_path, cfg)
-    drv = FakeDriver(["승인완료"], answers=["이 건 건너뜀", "저장", "중단"])
-    res = cn.run_jobs(jobs, cfg, drv, True, {}, "202612", confirm_first=3)
+def test_confirm_first_can_skip_and_stop(tmp_path, cfg, prog):
+    drv = FakeDriver(OK_IMAGES, answers=["이 건 건너뜀", "결제 진행", "중단"])
+    res = cn.run_jobs(three_jobs(tmp_path, cfg), cfg, drv, True, {}, "202612", confirm_first=3)
     assert [r["결과"] for r in res] == [cn.S_SKIP, cn.S_OK]  # 세 번째에서 중단
-    assert drv.actions.count(("click", "save_btn")) == 1
+    assert clicks(drv).count("approve_btn") == 1
 
 
-def test_stops_after_consecutive_failures(tmp_path, cfg, monkeypatch):
-    monkeypatch.setattr(cn, "PROGRESS_PATH", tmp_path / "progress.json")
+def test_stops_after_consecutive_failures(tmp_path, cfg, prog):
     cfg["max_consecutive_fail"] = 2
-    drv = FakeDriver(["한도 초과"] * 3)
+    drv = FakeDriver({"approve_ok": None}, answers=["실패-카드정보", "정리했음, 다음 건"] * 3)
     res = cn.run_jobs(three_jobs(tmp_path, cfg), cfg, drv, True, {}, "202612", confirm_first=0)
-    assert len(res) == 2
+    assert len(res) == 2 and all(r["결과"] == cn.S_FIX for r in res)
 
 
-def test_manual_status_waits_for_human(tmp_path, cfg, monkeypatch):
-    monkeypatch.setattr(cn, "PROGRESS_PATH", tmp_path / "progress.json")
-    drv = FakeDriver(["??"], answers=["확인했음, 다음 건"])
-    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
-    assert res[0]["결과"] == cn.S_MANUAL
-    assert ("ask", "확인했음, 다음 건") in drv.actions
+def test_old_config_version_is_ignored(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cn, "CONFIG_PATH", tmp_path / "config.json")
+    (tmp_path / "config.json").write_text('{"points": {"x": [1, 2]}, "steps": []}', encoding="utf-8")
+    c = cn.load_cfg()
+    assert c["points"] == {} and c["steps"]
+    assert "setup.bat" in capsys.readouterr().out
