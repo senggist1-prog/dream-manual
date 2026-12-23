@@ -39,7 +39,7 @@ CONFIG_PATH = BASE / "config.json"
 PROGRESS_PATH = BASE / "progress.json"
 IMAGES_DIR = BASE / "images"
 CONFIG_VERSION = 2
-SETTINGS_REV = 3  # 기본값이 바뀔 때 올린다(예전 config.json 의 값을 한 번만 옮겨 준다)
+SETTINGS_REV = 4  # 기본값이 바뀔 때 올린다(예전 config.json 의 값을 한 번만 옮겨 준다)
 
 # ---- 결과 분류 -------------------------------------------------------------
 S_OK = "승인완료"
@@ -134,6 +134,10 @@ def load_cfg() -> dict:
                 for st in saved.get("steps", []):
                     if st.get("do") == "check" and st.get("image") == "approve_ok":
                         st["enabled"] = False
+            if rev < 4:  # 팝업은 한 번만 닫는다: 두 번째 닫기 단계를 끈다
+                closes = [st for st in saved.get("steps", []) if st.get("do") == "close_window"]
+                for st in closes[1:]:
+                    st["enabled"] = False
             saved["settings_rev"] = SETTINGS_REV
             cfg.update(saved)
         else:
@@ -479,7 +483,7 @@ class Driver:
         fg0 = foreground_window()
         if main is not None and fg0 == main:
             # 맨 앞이 이미 메인 창 = 팝업이 스스로 닫혔다. 여기서 Ctrl+W 를 하면 메인 창이 닫히므로 보내지 않는다.
-            self.opened -= 1
+            self.opened = 0
             return
         before = chrome_window_count()
         for keys in self.cfg.get("close_keys") or [["ctrl", "w"]]:
@@ -489,17 +493,17 @@ class Driver:
             self.pg.hotkey(*keys)
             if before is None and fg0 is None:
                 self.pause(1.0)
-                self.opened -= 1
+                self.opened = 0
                 return
             end = time.time() + 3
             while time.time() < end:
                 self.pause(0.3)
                 now, fg = chrome_window_count(), foreground_window()
                 if (before is not None and now is not None and now < before) or (fg0 is not None and fg != fg0):
-                    self.opened -= 1
+                    self.opened = 0  # 한 번만 닫는다: 남은 창은 Alt+F4 를 또 누르지 않는다
                     return
         if main is not None and foreground_window() == main:
-            self.opened -= 1  # 위 시도 중 팝업이 닫혀 메인 창이 앞으로 옴
+            self.opened = 0  # 위 시도 중 팝업이 닫혀 메인 창이 앞으로 옴
             return
         raise StepFailed(f"창이 닫히지 않았습니다(창 개수 {before}→{chrome_window_count()}). "
                          "닫기 키(Alt+F4, Ctrl+W)가 먹히지 않는 창입니다 - 닫기(X) 버튼 방식이 필요합니다")

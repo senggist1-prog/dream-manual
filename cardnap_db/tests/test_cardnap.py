@@ -458,3 +458,12 @@ def test_learn_offer_saves_known_popup(tmp_path, cfg, prog, monkeypatch):
     res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
     assert res[0]["결과"] == cn.S_TEMP
     assert cfg["known_popups"][0]["status"] == cn.S_TEMP and ("capture", cfg["known_popups"][0]["image"]) in drv.actions
+
+
+def test_migration_disables_second_close_step(tmp_path, monkeypatch):
+    monkeypatch.setattr(cn, "CONFIG_PATH", tmp_path / "config.json")
+    steps = [{"do": "close_window"}, {"do": "close_window", "enabled": True}]
+    (tmp_path / "config.json").write_text(
+        __import__("json").dumps({"version": 2, "settings_rev": 3, "steps": steps}), encoding="utf-8")
+    st = cn.load_cfg()["steps"]
+    assert st[0].get("enabled", True) is True and st[1]["enabled"] is False
