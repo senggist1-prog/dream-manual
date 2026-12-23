@@ -83,6 +83,8 @@ DEFAULT_CONFIG = {
     "sheet": "DB손보",
     "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력) | press(한 글자씩 누르기)
     "paste_key": ["ctrl", "v"],    # 붙여넣기 단축키. 막히면 ["shift", "insert"]
+    "warmup_keys": 1,              # 입력 직전에 글자에 영향 없는 키(Shift)를 몇 번 눌러 첫 글자가 씹히는 것을 막는다
+    "drop_leading_blank": False,   # 입력 뒤 맨 앞의 빈칸 한 글자를 지운다(앞에 공백이 생기는 칸용)
     "action_delay": 0.5,           # 동작 사이 대기(초)
     "after_open": 1.2,             # 새 창이 뜬 뒤 화면이 그려질 때까지(초)
     "after_card_tab": 1.0,
@@ -466,6 +468,10 @@ class Driver:
     def type_text(self, text: str, method: str | None = None, paste_key: list[str] | None = None) -> None:
         """현재 커서가 있는 칸에 글자를 넣는다. 방법은 설정(input_method)에 따른다."""
         method = method or self.cfg["input_method"]
+        # 보안 프로그램이 첫 키 입력을 삼키는 경우가 있어, 글자에 영향 없는 키로 먼저 깨워 둔다.
+        for _ in range(int(self.cfg.get("warmup_keys", 0))):
+            self.pg.press("shift")
+            self.pause(0.15)
         if method == "paste":
             self.clip.copy(text)
             self.pause(0.3)  # 클립보드에 들어갈 시간
@@ -478,6 +484,10 @@ class Driver:
                 time.sleep(0.08)
         else:
             self.pg.write(text, interval=0.1)
+        if self.cfg.get("drop_leading_blank"):
+            self.pause(0.2)
+            self.pg.press("home")
+            self.pg.press("delete")
 
     def fill(self, name: str, text: str) -> None:
         self.click(name)
@@ -777,6 +787,23 @@ def apply_probe_choice(cfg: dict, choice: int) -> dict:
     return cfg
 
 
+SHAPE_CHOICES = {
+    1: "시험 숫자가 정확히 들어감",
+    2: "맨 앞 숫자가 빠지고 뒤부터 들어감 (예: 23456789012)",
+    3: "맨 앞에 빈칸(공백)이 한 칸 생김",
+    4: "그 밖의 모양",
+}
+
+
+def apply_probe_shape(cfg: dict, choice: int) -> dict:
+    """probe 에서 '입력된 모양' 답을 설정에 반영한다."""
+    if choice == 2:
+        cfg["warmup_keys"] = min(int(cfg.get("warmup_keys", 0)) + 1, 5)
+    elif choice == 3:
+        cfg["drop_leading_blank"] = True
+    return cfg
+
+
 def cmd_probe(args) -> None:
     """증권번호 칸에 시험 숫자를 여러 방법으로 넣어 보고, 어떤 방법이 먹는지 알아내 설정에 저장한다."""
     set_dpi_aware()
@@ -807,8 +834,21 @@ def cmd_probe(args) -> None:
     if a == "0":
         print("모든 방법이 막혔습니다. 전산의 키보드 보안 프로그램이 가짜 입력을 막는 것으로 보입니다. 개발자에게 알려 주세요.")
         return
-    save_cfg(apply_probe_choice(cfg, int(a)))
-    print(f"방법 {a}({PROBE_METHODS[int(a) - 1][0]})로 설정을 저장했습니다. practice.bat 을 다시 실행하세요.")
+    cfg = apply_probe_choice(cfg, int(a))
+    print("\n칸에 들어간 숫자의 모양은 어땠나요?")
+    for k, v in SHAPE_CHOICES.items():
+        print(f"  {k}. {v}")
+    while True:
+        b = input("번호 > ").strip()
+        if b in ("1", "2", "3", "4"):
+            break
+    cfg = apply_probe_shape(cfg, int(b))
+    save_cfg(cfg)
+    print(f"저장했습니다(입력 방법 {a}번, 모양 보정 {'있음' if int(b) in (2, 3) else '없음'}).")
+    if int(b) in (2, 3):
+        print("보정을 적용했으니 probe.bat 을 한 번 더 실행해 '정확히 들어감(1)'이 나오는지 확인하세요.")
+    else:
+        print("practice.bat 을 다시 실행하세요.")
 
 
 def _select(jobs: list[Job], day: int | None, limit: int | None) -> list[Job]:

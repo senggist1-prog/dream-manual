@@ -286,3 +286,45 @@ def test_policy_falls_back_to_note_when_column_empty(tmp_path, cfg):
     wb.active["I2"] = "메모 123456789012"
     wb.save(f)
     assert cn.load_jobs(f, cfg)[0].policy == "123456789012"
+
+
+class RecPG:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        return lambda *a, **k: self.calls.append((name, a))
+
+
+class RecClip:
+    def copy(self, text):
+        pass
+
+
+def make_driver(**over):
+    d = cn.Driver.__new__(cn.Driver)  # 실제 화면 라이브러리 없이 입력 순서만 검증
+    d.cfg, d.pg, d.clip, d.opened = {**cn.load_cfg(), **over}, RecPG(), RecClip(), 0
+    return d
+
+
+def test_warmup_keys_pressed_before_typing():
+    d = make_driver(input_method="type", warmup_keys=2)
+    d.type_text("123")
+    assert [c[0] for c in d.pg.calls] == ["press", "press", "write"]
+    assert d.pg.calls[0] == ("press", ("shift",))
+
+
+def test_drop_leading_blank_after_typing():
+    d = make_driver(input_method="type", warmup_keys=0, drop_leading_blank=True)
+    d.type_text("123")
+    assert [c[0] for c in d.pg.calls] == ["write", "press", "press"]
+    assert d.pg.calls[1:] == [("press", ("home",)), ("press", ("delete",))]
+
+
+def test_probe_shape_choice():
+    c = cn.apply_probe_shape(cn.load_cfg(), 2)
+    assert c["warmup_keys"] == 2
+    c["warmup_keys"] = 5
+    assert cn.apply_probe_shape(c, 2)["warmup_keys"] == 5  # 상한
+    assert cn.apply_probe_shape(cn.load_cfg(), 3)["drop_leading_blank"] is True
+    assert cn.apply_probe_shape(cn.load_cfg(), 1)["warmup_keys"] == 1
