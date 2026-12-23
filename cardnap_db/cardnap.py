@@ -437,6 +437,7 @@ class Driver:
 
     def begin_job(self) -> None:
         self.opened = 0
+        self.main_hwnd = foreground_window()  # 검색 화면이 있는 메인 창
 
     def pause(self, sec: float) -> None:
         end = time.time() + sec
@@ -470,23 +471,36 @@ class Driver:
                          f"{'있음' if fg != fg0 else '없음'}). 버튼 위치·증권번호·검색 결과를 확인하세요")
 
     def close_window(self) -> None:
-        """Ctrl+W 로 맨 앞 창을 닫는다. 이 건에서 연 창이 없으면 메인 창이 닫힐 수 있어 하지 않는다."""
+        """Ctrl+W 로 맨 앞 팝업창을 닫는다. 이 건에서 연 창이 없으면 메인 창이 닫힐 수 있어 하지 않는다."""
         if self.opened <= 0:
             raise StepFailed("닫을 팝업창이 없어 창 닫기를 건너뜀(안전장치)")
-        before, fg0 = chrome_window_count(), foreground_window()
-        self.pause(self.cfg["action_delay"])
-        self.pg.hotkey("ctrl", "w")
-        if before is None and fg0 is None:
-            self.pause(1.0)
-        else:
-            end = time.time() + 5
+        main = getattr(self, "main_hwnd", None)
+        fg0 = foreground_window()
+        if main is not None and fg0 == main:
+            # 맨 앞이 이미 메인 창 = 팝업이 스스로 닫혔다. 여기서 Ctrl+W 를 하면 메인 창이 닫히므로 보내지 않는다.
+            self.opened -= 1
+            return
+        before = chrome_window_count()
+        for attempt in (1, 2):  # 첫 키 입력이 창 전환 중에 씹힐 수 있어 한 번 더 시도
+            self.pause(self.cfg["action_delay"] + (0.5 if attempt == 2 else 0))
+            self.pg.hotkey("ctrl", "w")
+            if before is None and fg0 is None:
+                self.pause(1.0)
+                break
+            end, closed = time.time() + 4, False
             while time.time() < end:
                 self.pause(0.3)
                 now, fg = chrome_window_count(), foreground_window()
                 if (before is not None and now is not None and now < before) or (fg0 is not None and fg != fg0):
+                    closed = True
                     break
-            else:
-                raise StepFailed("창이 닫히지 않았습니다")
+            if closed:
+                break
+            if main is not None and foreground_window() == main:
+                break  # 이미 메인 창이 맨 앞 - 두 번째 Ctrl+W 는 위험하니 보내지 않는다
+        else:
+            raise StepFailed(f"창이 닫히지 않았습니다(창 개수 {before}→{chrome_window_count()}, 맨 앞 창이 메인과 "
+                             f"{'같음' if foreground_window() == main else '다름'}). 팝업에 포커스가 없거나 닫기 키가 막혔을 수 있습니다")
         self.opened -= 1
 
     def close_opened(self) -> None:
