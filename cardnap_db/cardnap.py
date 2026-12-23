@@ -88,6 +88,7 @@ DEFAULT_CONFIG = {
     "sheet": "DB손보",
     "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력) | press(한 글자씩 누르기)
     "paste_key": ["ctrl", "v"],    # 붙여넣기 단축키. 막히면 ["shift", "insert"]
+    "close_focus_at": "card_field",  # 닫기 전에 눌러 팝업에 포커스를 주는 위치 이름(빈 값이면 안 누름)
     "close_keys": [["alt", "f4"], ["ctrl", "w"]],  # 팝업 닫는 키(앞에서부터 시도). 메인 창이 맨 앞이면 보내지 않는다
     "warmup_keys": 1,              # 입력 직전에 글자에 영향 없는 키(Shift)를 몇 번 눌러 첫 글자가 씹히는 것을 막는다
     "drop_leading_blank": False,   # 입력 뒤 맨 앞의 빈칸 한 글자를 지운다(앞에 공백이 생기는 칸용)
@@ -490,7 +491,19 @@ class Driver:
             if main is not None and foreground_window() == main:
                 break  # 메인 창이 맨 앞이면 더 보내지 않는다(메인이 닫힐 수 있음)
             self.pause(self.cfg["action_delay"])
-            self.pg.hotkey(*keys)
+            if self.cfg.get("close_focus_at"):
+                # 팝업에 키보드 포커스가 없으면 닫기 키가 먹지 않는다. 팝업 안의 무해한 칸을 눌러 포커스를 준다.
+                try:
+                    self.pg.click(*self._pt(self.cfg["close_focus_at"]))
+                except Exception:
+                    pass
+                self.pause(0.4)
+            for k in keys:
+                self.pg.keyDown(k)
+                time.sleep(0.12)
+            for k in reversed(keys):
+                self.pg.keyUp(k)
+                time.sleep(0.08)
             if before is None and fg0 is None:
                 self.pause(1.0)
                 self.opened = 0
