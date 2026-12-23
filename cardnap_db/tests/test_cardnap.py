@@ -30,7 +30,9 @@ def make_xlsx(path, rows):
 
 @pytest.fixture
 def cfg():
-    return cn.load_cfg()
+    c = cn.load_cfg()
+    c["offer_learning"] = False  # 기존 테스트는 '기록할까요?' 질문 없이 진행
+    return c
 
 
 def test_parse_expiry_variants():
@@ -120,9 +122,22 @@ class FakeDriver:
     def fill(self, name, text):
         self.actions.append(("fill", name, text))
 
-    def wait_image(self, name, timeout):
-        self.checked.append(name)
-        return self.images.get(name)
+    def wait_any(self, names, timeout):
+        self.checked.append(names[0])
+        for n in names:
+            if self.images.get(n):
+                return n
+        return None
+
+    def dismiss_popup(self):
+        self.actions.append(("dismiss",))
+
+    def beep(self, n=1):
+        pass
+
+    def capture_region(self, name):
+        self.actions.append(("capture", name))
+        return True
 
     def ask(self, msg, buttons):
         self.actions.append(("ask", buttons[0]))
@@ -378,3 +393,68 @@ def test_migration_disables_old_approve_check(tmp_path, monkeypatch):
         __import__("json").dumps({"version": 2, "settings_rev": 2, "steps": steps}), encoding="utf-8")
     saved = cn.load_cfg()["steps"]
     assert saved[0]["enabled"] is False and saved[1].get("enabled", True) is True
+
+
+def known_fail_cfg(cfg):
+    cfg["known_popups"] = [{"image": "fail_limit", "status": cn.S_TEMP, "label": "한도초과"}]
+    cfg["unattended"] = True
+    return cfg
+
+
+def test_unattended_known_failure_popup_is_dismissed_and_run_continues(tmp_path, cfg, prog):
+    known_fail_cfg(cfg)
+    enable_approve_check(cfg)
+    jobs = three_jobs(tmp_path, cfg)
+    # 1번 건: 한도초과 팝업(기록됨) / 2,3번 건: 성공
+    class D(FakeDriver):
+        n = 0
+        def wait_any(self, names, timeout):
+            D.n += 1
+            if D.n == 1:
+                return "fail_limit"          # 첫 건의 카드승인 직후
+            return names[0]                   # 이후는 모두 성공 화면
+    drv = D(OK_IMAGES)
+    res = cn.run_jobs(jobs, cfg, drv, True, {}, "202612", confirm_first=0)
+    assert [r["결과"] for r in res] == [cn.S_TEMP, cn.S_OK, cn.S_OK]
+    assert ("dismiss",) in drv.actions
+    assert not [a for a in drv.actions if a[0] == "ask"]  # 사람에게 한 번도 묻지 않음
+
+
+def test_unattended_unknown_screen_halts_without_asking(tmp_path, cfg, prog):
+    cfg["unattended"] = True
+    jobs = three_jobs(tmp_path, cfg)
+    drv = FakeDriver({"receipt_ok": None})
+    res = cn.run_jobs(jobs, cfg, drv, True, {}, "202612", confirm_first=0)
+    assert len(res) == 1 and res[0]["결과"] == cn.S_MANUAL  # 첫 건에서 멈춤, 나머지는 건드리지 않음
+    assert not [a for a in drv.actions if a[0] == "ask"]
+    assert "popup_ok_btn" not in clicks(drv)
+
+
+def test_halted_committed_job_is_not_charged_twice_on_next_run(tmp_path, cfg, prog):
+    cfg["unattended"] = True
+    jobs = three_jobs(tmp_path, cfg)
+    progress = {}
+    cn.run_jobs(jobs, cfg, FakeDriver({"receipt_ok": None}), True, progress, "202612", confirm_first=0)
+    drv2 = FakeDriver(OK_IMAGES)
+    res = cn.run_jobs(jobs[:1], cfg, drv2, True, progress, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_MANUAL and "카드승인" in res[0]["상세"]
+    assert "approve_btn" not in clicks(drv2)
+
+
+def test_resolve_flagged(tmp_path, cfg, prog):
+    jobs = three_jobs(tmp_path, cfg)
+    progress = {cn.progress_key(j.policy, "202612"): {"status": cn.S_TRYING} for j in jobs}
+    choices = iter(["done", "retry", "keep"])
+    c = cn.resolve_flagged(jobs, progress, "202612", lambda j: next(choices))
+    assert c == {"done": 1, "retry": 1, "keep": 1}
+    st = [progress.get(cn.progress_key(j.policy, "202612"), {}).get("status") for j in jobs]
+    assert st == [cn.S_OK, None, cn.S_TRYING]
+
+
+def test_learn_offer_saves_known_popup(tmp_path, cfg, prog, monkeypatch):
+    cfg["offer_learning"] = True
+    monkeypatch.setattr(cn, "CONFIG_PATH", tmp_path / "config.json")
+    drv = FakeDriver({"receipt_ok": None}, answers=["실패-한도/잔액", "기록", "정리했음, 다음 건"])
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_TEMP
+    assert cfg["known_popups"][0]["status"] == cn.S_TEMP and ("capture", cfg["known_popups"][0]["image"]) in drv.actions

@@ -45,16 +45,18 @@ SETTINGS_REV = 3  # 기본값이 바뀔 때 올린다(예전 config.json 의 값
 S_OK = "승인완료"
 S_TEMP = "일시오류"
 S_FIX = "정보수정"
+S_FINAL = "최종실패"
 S_MANUAL = "수동확인"
 S_SKIP = "건너뜀"
 S_DRY = "연습(결제안함)"
 S_TRYING = "시도중"  # [카드승인]을 누르기 직전에 기록. 이 상태로 남으면 중간에 중단된 것.
 
 DONE_STATUSES = {S_OK}  # 같은 달에 다시 처리하지 않는 상태
-FAIL_STATUSES = {S_TEMP, S_FIX, S_MANUAL}
+FAIL_STATUSES = {S_TEMP, S_FIX, S_FINAL, S_MANUAL}
 
-BTN_OK, BTN_TEMP, BTN_FIX, BTN_OTHER, BTN_STOP = (
-    "성공, 계속 진행", "실패-한도/잔액", "실패-카드정보", "실패-기타", "중단")
+BTN_OK, BTN_TEMP, BTN_FIX, BTN_FINAL, BTN_OTHER, BTN_STOP = (
+    "성공, 계속 진행", "실패-한도/잔액", "실패-카드정보", "실패-분실/정지카드", "실패-기타", "중단")
+FAIL_BY_BUTTON = {BTN_TEMP: S_TEMP, BTN_FIX: S_FIX, BTN_FINAL: S_FINAL}
 
 # 한 건의 동작 순서. at = 클릭/입력할 위치 이름, opens_window = 누르면 새 창이 떠야 함.
 DEFAULT_STEPS = [
@@ -101,6 +103,9 @@ DEFAULT_CONFIG = {
     "policy_regex": r"(?<!\d)\d{12}(?!\d)",
     "max_consecutive_fail": 5,
     "luhn_check": True,
+    "unattended": False,           # True: 자리를 비워도 계속(확인창 없음, 모르는 화면이 나오면 멈춤)
+    "offer_learning": True,        # 사람이 확인할 때 그 팝업 모양을 기록해 다음부터 자동 인식
+    "known_popups": [],            # 기록해 둔 실패 팝업: [{image, status, label}]
     "points": {},
     "screen": None,
     "steps": DEFAULT_STEPS,
@@ -361,6 +366,18 @@ def esc_held() -> bool:
         return False
 
 
+def beep(n: int = 1) -> None:
+    """알림음(윈도우). 자리를 비운 사람에게 멈춤/끝남을 알린다."""
+    try:
+        import winsound
+
+        for _ in range(n):
+            winsound.Beep(1000, 300)
+            time.sleep(0.15)
+    except Exception:
+        print("\a" * n, end="", flush=True)
+
+
 def chrome_window_count() -> int | None:
     """보이는 크롬/엣지 창 개수(윈도우 전용). 새 창이 떴는지/닫혔는지 확인하는 데 쓴다."""
     if os.name != "nt":
@@ -507,28 +524,55 @@ class Driver:
         self.type_text(text)
         self.pause(0.3)
 
-    def wait_image(self, name: str, timeout: float) -> bool | None:
-        """기록해 둔 팝업 이미지가 화면에 나타나는지. 이미지를 기록하지 않았으면 None."""
-        path = IMAGES_DIR / f"{name}.png"
-        if not path.exists():
+    def _find(self, path: Path) -> bool:
+        try:
+            if self._no_cv:
+                return bool(self.pg.locateOnScreen(str(path)))
+            return bool(self.pg.locateOnScreen(str(path), confidence=0.9))
+        except NotImplementedError:  # OpenCV 없음 -> 정확히 같은 그림만 찾는다
+            self._no_cv = True
+            return self._find(path)
+        except Exception:  # ImageNotFoundException 등
+            return False
+
+    def wait_any(self, names: list[str], timeout: float) -> str | None:
+        """기록해 둔 팝업 그림 중 화면에 나타난 것의 이름. 앞쪽 이름이 우선. 없거나 기록된 그림이 없으면 None."""
+        paths = {n: IMAGES_DIR / f"{n}.png" for n in names if (IMAGES_DIR / f"{n}.png").exists()}
+        if not paths:
             return None
         end = time.time() + timeout
         while True:
-            try:
-                if self._no_cv:
-                    found = self.pg.locateOnScreen(str(path))
-                else:
-                    found = self.pg.locateOnScreen(str(path), confidence=0.9)
-            except NotImplementedError:  # OpenCV 없음 -> 정확히 같은 그림만 찾는다
-                self._no_cv = True
-                continue
-            except Exception:  # ImageNotFoundException 등
-                found = None
-            if found:
-                return True
+            for n, pth in paths.items():
+                if self._find(pth):
+                    return n
             if time.time() >= end:
-                return False
+                return None
             self.pause(0.4)
+
+    def dismiss_popup(self) -> None:
+        self.pg.press("enter")  # 알림창은 [확인]에 포커스가 있어 Enter 로 닫힌다
+
+    def beep(self, n: int = 1) -> None:
+        beep(n)
+
+    def capture_region(self, name: str) -> bool:
+        """팝업 글자 영역을 사람이 알려 주면(삑 소리 두 번) 그림으로 저장한다."""
+        self.pg.alert("[확인]을 누른 뒤 6초 안에 마우스를 팝업 글자 영역의 '왼쪽 위' 모서리에 올려 두세요.\n"
+                      "삑 소리가 나면 그 위치가 기록됩니다. 이어서 6초 안에 '오른쪽 아래' 모서리로 옮기세요.\n"
+                      "두 번째 삑 소리가 나면 끝입니다.", "팝업 모양 기록")
+        pts = []
+        for _ in range(2):
+            self.pause(6)
+            self.beep()
+            pts.append(tuple(self.pg.position()))
+        (x1, y1), (x2, y2) = pts
+        w, h = x2 - x1, y2 - y1
+        if w < 8 or h < 8:
+            self.pg.alert("영역이 너무 작거나 순서가 반대였습니다. 기록하지 않았습니다.", "팝업 모양 기록")
+            return False
+        IMAGES_DIR.mkdir(exist_ok=True)
+        self.pg.screenshot(region=(x1, y1, w, h)).save(IMAGES_DIR / f"{name}.png")
+        return True
 
     def ask(self, msg: str, buttons: list[str]) -> str:
         try:
@@ -548,9 +592,21 @@ class Driver:
 CARD_NOTE = " ※ 카드 승인이 이미 진행됐을 수 있습니다. 전산에서 수납 여부를 반드시 확인하세요."
 
 
-def process_job(job: Job, cfg: dict, drv, live: bool, confirm_this: bool,
-                progress: dict, key: str, label: str) -> tuple[str, str]:
+class HaltRun(Exception):
+    """무인 모드에서 모르는 화면을 만났다. 화면은 그대로 두고 전체 작업을 멈춘다."""
+
     committed = False
+
+
+def _learn_offer(drv, cfg: dict, text: str) -> bool:
+    return bool(cfg.get("offer_learning")) and drv.ask(text, ["기록", "건너뜀"]) == "기록"
+
+
+def process_job(job: Job, cfg: dict, drv, live: bool, confirm_this: bool,
+                progress: dict, key: str, label: str) -> tuple[str, str, bool, bool]:
+    """한 건 처리. 반환: (결과, 상세, 카드승인을 눌렀는지, 화면을 이미 정리했는지)."""
+    committed = False
+    note = lambda: CARD_NOTE if committed else ""  # noqa: E731
     drv.begin_job()
     try:
         for st in active_steps(cfg):
@@ -567,13 +623,13 @@ def process_job(job: Job, cfg: dict, drv, live: bool, confirm_this: bool,
             elif d == "commit":
                 if not live:
                     drv.close_opened()
-                    return S_DRY, "연습 모드: [카드승인] 직전까지 입력하고 열린 창을 닫음"
+                    return S_DRY, "연습 모드: [카드승인] 직전까지 입력하고 열린 창을 닫음", False, True
                 if confirm_this:
                     ans = drv.ask(f"{label}\n화면에 입력된 내용을 확인하세요.\n[카드승인]을 눌러 실제로 결제할까요?",
                                   ["결제 진행", "이 건 건너뜀", "중단"])
                     if ans == "이 건 건너뜀":
                         drv.close_opened()
-                        return S_SKIP, "사용자가 건너뜀"
+                        return S_SKIP, "사용자가 건너뜀", False, True
                     if ans != "결제 진행":
                         raise StopRequested()
                 # 승인 버튼을 누르기 직전에 먼저 기록: 이 뒤에 프로그램이 죽어도 같은 건을 두 번 결제하지 않는다.
@@ -582,26 +638,53 @@ def process_job(job: Job, cfg: dict, drv, live: bool, confirm_this: bool,
                 committed = True
                 drv.click(st["at"])
             elif d == "check":
-                if drv.wait_image(st["image"], cfg["check_timeout"]) is True:
+                known = cfg.get("known_popups", [])
+                found = drv.wait_any([st["image"]] + [k["image"] for k in known], cfg["check_timeout"])
+                if found == st["image"]:
                     continue
-                # 자동으로 확인하지 못하면 절대 그냥 넘어가지 않고 사람에게 묻는다.
-                ans = drv.ask(f"{label}\n[{st['desc']}]를 자동으로 확인하지 못했습니다.\n화면을 직접 보고 선택하세요."
-                              + (CARD_NOTE if committed else ""),
-                              [BTN_OK, BTN_TEMP, BTN_FIX, BTN_OTHER, BTN_STOP])
-                if ans == BTN_OK:
-                    continue
+                kp = next((k for k in known if k["image"] == found), None)
+                if kp:  # 이미 기록해 둔 실패 팝업: 닫고 창을 정리한 뒤 다음 건으로
+                    drv.pause(0.5)
+                    drv.dismiss_popup()
+                    drv.pause(1.0)
+                    drv.close_opened()
+                    return kp["status"], f"자동 인식: {kp.get('label', kp['image'])}", committed, True
+                if cfg.get("unattended"):
+                    exc = HaltRun(f"[{st['desc']}]를 알아보지 못해 무인 진행을 멈춥니다(화면은 그대로 둡니다)." + note())
+                    exc.committed = committed
+                    raise exc
+                ans = drv.ask(f"{label}\n[{st['desc']}]를 자동으로 확인하지 못했습니다.\n화면을 직접 보고 선택하세요." + note(),
+                              [BTN_OK, BTN_TEMP, BTN_FIX, BTN_FINAL, BTN_OTHER, BTN_STOP])
                 if ans == BTN_STOP:
                     raise StopRequested()
-                status = {BTN_TEMP: S_TEMP, BTN_FIX: S_FIX}.get(ans, S_MANUAL)
-                return status, f"사용자 판단: {ans} ({st['desc']})" + (CARD_NOTE if committed else "")
+                if ans == BTN_OK:
+                    if _learn_offer(drv, cfg, "이 팝업의 모양을 기록해 두면 다음부터 자동으로 알아봅니다.\n지금 기록할까요?"):
+                        drv.capture_region(st["image"])
+                    continue
+                status = FAIL_BY_BUTTON.get(ans, S_MANUAL)
+                if status != S_MANUAL and _learn_offer(
+                        drv, cfg, f"이 실패 팝업({ans})의 모양을 기록해 두면 다음부터 자동으로 닫고\n다음 건으로 넘어갑니다. 지금 기록할까요?"):
+                    name = f"fail_{status}_{len(known) + 1}"
+                    if drv.capture_region(name):
+                        cfg.setdefault("known_popups", []).append({"image": name, "status": status, "label": ans})
+                        save_cfg(cfg)
+                return status, f"사용자 판단: {ans} ({st['desc']})" + note(), committed, False
     except StepFailed as e:
-        return S_MANUAL, str(e) + (CARD_NOTE if committed else "")
-    return S_OK, "수납처리 완료"
+        return S_MANUAL, str(e) + note(), committed, False
+    except HaltRun:
+        raise
+    return S_OK, "수납처리 완료", committed, True
+
+
+def _mark(progress: dict, key: str, status: str) -> None:
+    progress[key] = {"status": status, "time": dt.datetime.now().isoformat(timespec="seconds")}
+    save_progress(progress)
 
 
 def run_jobs(jobs: list[Job], cfg: dict, drv, live: bool, progress: dict, month: str,
              confirm_first: int = 3, on_result: Callable[[dict], None] = lambda r: None) -> list[dict]:
     results: list[dict] = []
+    unattended = bool(cfg.get("unattended"))
 
     def emit(job: Job, status: str, detail: str) -> None:
         r = {"행": job.row, "계약자": mask_name(job.name), "증권번호": mask_policy(job.policy),
@@ -623,32 +706,62 @@ def run_jobs(jobs: list[Job], cfg: dict, drv, live: bool, progress: dict, month:
                 emit(job, S_SKIP, f"이번 달 이미 처리됨({prev})")
                 continue
             if prev == S_TRYING:
-                emit(job, S_MANUAL, "이전 실행에서 카드승인 도중 중단됨 - 전산에서 결제·수납 여부를 직접 확인하세요")
+                emit(job, S_MANUAL, "이전 실행에서 카드승인 도중 중단됨 - 전산에서 결제·수납 여부를 직접 확인하세요 "
+                                    "(확인 후 resolve.bat 으로 처리 상태를 기록)")
                 continue
             label = f"{mask_name(job.name)} / {mask_policy(job.policy)}"
-            status, detail = process_job(job, cfg, drv, live, processed < confirm_first, progress, key, label)
+            try:
+                status, detail, committed, tidy = process_job(
+                    job, cfg, drv, live, processed < confirm_first, progress, key, label)
+            except HaltRun as h:
+                emit(job, S_MANUAL, str(h))  # 승인 뒤였다면 시도중 표시가 남아 다음 실행에서 자동 재결제되지 않는다
+                print("\n무인 모드: 모르는 화면이 나와 멈췄습니다. 화면을 확인하세요.")
+                break
             processed += 1
             if live and status in FAIL_STATUSES:
                 emit(job, status, detail)
-                ans = drv.ask(f"{label}\n결과: {status}\n{detail}\n\n열려 있는 팝업창 등을 직접 정리한 뒤 버튼을 누르세요.",
-                              ["정리했음, 다음 건", "중단"])
-                progress[key] = {"status": status, "time": dt.datetime.now().isoformat(timespec="seconds")}
-                save_progress(progress)
+                if not (committed and status == S_MANUAL):  # 승인 뒤의 불확실한 결과는 '시도중'으로 남겨 재결제를 막는다
+                    _mark(progress, key, status)
                 consecutive_fail += 1
-                if ans == "중단":
-                    raise StopRequested()
+                if not tidy:
+                    if unattended:
+                        print("\n무인 모드: 화면 상태가 불확실해 멈춥니다. 화면을 확인하세요.")
+                        break
+                    ans = drv.ask(f"{label}\n결과: {status}\n{detail}\n\n열려 있는 팝업창 등을 직접 정리한 뒤 버튼을 누르세요.",
+                                  ["정리했음, 다음 건", "중단"])
+                    if ans == "중단":
+                        raise StopRequested()
             else:
                 if live and status != S_SKIP:
-                    progress[key] = {"status": status, "time": dt.datetime.now().isoformat(timespec="seconds")}
-                    save_progress(progress)
+                    _mark(progress, key, status)
                 emit(job, status, detail)
-                consecutive_fail = consecutive_fail + 1 if status in FAIL_STATUSES else 0
+                consecutive_fail = 0
             if consecutive_fail >= cfg["max_consecutive_fail"]:
                 print(f"\n연속 {consecutive_fail}건 실패 - 로그인 만료나 화면 변경일 수 있어 중단합니다.")
                 break
     except StopRequested:
         print("\n사용자 요청으로 중단했습니다.")
     return results
+
+
+def resolve_flagged(jobs: list[Job], progress: dict, month: str, decide: Callable[[Job], str]) -> dict:
+    """'시도중'으로 남은(결제 여부가 불확실한) 건을 사람이 전산에서 확인한 결과대로 정리한다.
+    decide(job) -> 'done'(승인완료로 기록) | 'retry'(기록 삭제, 다시 시도) | 'keep'(그대로)."""
+    counts = {"done": 0, "retry": 0, "keep": 0}
+    for job in jobs:
+        if job.skip_reason:
+            continue
+        key = progress_key(job.policy, month)
+        if progress.get(key, {}).get("status") != S_TRYING:
+            continue
+        choice = decide(job)
+        counts[choice] += 1
+        if choice == "done":
+            _mark(progress, key, S_OK)
+        elif choice == "retry":
+            progress.pop(key, None)
+            save_progress(progress)
+    return counts
 
 
 def write_results(results: list[dict], path: Path) -> None:
@@ -901,7 +1014,26 @@ def cmd_run(args) -> None:
         sys.exit("처리할 건이 없습니다.")
     progress, month = load_progress(), dt.date.today().strftime("%Y%m")
     n_ok = sum(1 for j in jobs if not j.skip_reason)
+    unattended = False
+    if live:
+        if args.unattended:
+            unattended = True
+        elif not args.attended:
+            a = input('\n자리를 비워도 계속 진행하는 "무인 모드"로 할까요?\n'
+                      '  y = 무인 (확인창 없이 연속 진행, 모르는 화면이 나오면 멈춤)\n'
+                      '  n = 확인하며 진행 (처음 몇 건은 결제 전 확인, 모르는 팝업은 사람에게 물음)\n선택(y/n) > ').strip().lower()
+            unattended = a == "y"
+    cfg["unattended"] = unattended
+    if unattended:
+        need = [st["image"] for st in active_steps(cfg) if st["do"] == "check"]
+        missing = [n for n in need if not (IMAGES_DIR / f"{n}.png").exists()]
+        if missing:
+            sys.exit("무인 모드는 성공 팝업의 모양이 기록되어 있어야 합니다(" + ", ".join(missing) + ").\n"
+                     "먼저 '확인하며 진행(n)'으로 1건을 처리하세요. 팝업이 뜨면 안내에 따라 모양을 기록할 수 있습니다.")
+        args.confirm_first = 0
     mode = "★실제 결제★" if live else "연습(카드승인 직전에 멈춤)"
+    if live:
+        mode += " / " + ("무인 모드" if unattended else "확인하며 진행")
     print(f"모드: {mode} / 대상 {len(jobs)}건(처리 가능 {n_ok}건)")
     if live:
         if input(f'실제로 카드 결제가 최대 {n_ok}건 진행됩니다. 계속하려면 "결제" 라고 입력 > ').strip() != "결제":
@@ -921,6 +1053,32 @@ def cmd_run(args) -> None:
         if results:
             write_results(results, out)
             print(f"\n결과 파일: {out}")
+        if live and results:
+            beep(3)  # 끝났거나 멈췄음을 알림
+
+
+def cmd_resolve(args) -> None:
+    """결제 여부가 불확실해 멈춘('시도중') 건을, 전산에서 직접 확인한 결과대로 정리한다."""
+    cfg = load_cfg()
+    jobs = load_jobs(args.excel, cfg, args.sheet)
+    progress = load_progress()
+    month = args.month or dt.date.today().strftime("%Y%m")
+    flagged = [j for j in jobs if not j.skip_reason
+               and progress.get(progress_key(j.policy, month), {}).get("status") == S_TRYING]
+    if not flagged:
+        print("정리할 건이 없습니다.")
+        return
+    print(f"결제 여부 확인이 필요한 건: {len(flagged)}건. 각 건을 전산에서 확인한 결과를 알려 주세요.")
+
+    def decide(job: Job) -> str:
+        while True:
+            a = input(f"행{job.row} {mask_name(job.name)} {mask_policy(job.policy)} -> "
+                      "d=수납 완료돼 있음 / r=결제 안 됨(다시 시도) / k=나중에 > ").strip().lower()
+            if a in ("d", "r", "k"):
+                return {"d": "done", "r": "retry", "k": "keep"}[a]
+
+    c = resolve_flagged(jobs, progress, month, decide)
+    print(f"수납완료로 기록 {c['done']}건 / 다시 시도 대기 {c['retry']}건 / 그대로 {c['keep']}건")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -950,6 +1108,13 @@ def main(argv: list[str] | None = None) -> None:
             p.add_argument("--live", action="store_true", help="실제 결제(없으면 연습)")
             p.add_argument("--limit", type=int, help="처리할 최대 건수(연습 기본 1건)")
             p.add_argument("--confirm-first", type=int, default=3, help="처음 N건은 [카드승인] 전 확인(기본 3)")
+            p.add_argument("--unattended", action="store_true", help="무인 모드(묻지 않고 연속 진행)")
+            p.add_argument("--attended", action="store_true", help="확인하며 진행(무인 모드 질문 생략)")
+    p = sub.add_parser("resolve", help="결제 여부가 불확실했던 건을 정리")
+    p.add_argument("excel")
+    p.add_argument("--sheet")
+    p.add_argument("--month", help="YYYYMM (기본: 이번 달)")
+    p.set_defaults(fn=cmd_resolve)
     args = ap.parse_args(argv)
     try:
         args.fn(args)
