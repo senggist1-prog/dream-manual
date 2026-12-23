@@ -255,3 +255,34 @@ def test_probe_choice_updates_config():
     assert c["input_method"] == "press"
     c = cn.apply_probe_choice(cn.load_cfg(), 3)
     assert c["input_method"] == "type"
+
+
+def make_form(path, policies):
+    """새 붙여넣기 양식(증권번호 전용 열) 구조."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "DB손보"
+    ws.append(["보험사", "계약자", "피보험자", "납입날짜", "증권번호", "카드번호", "유효기간", "계약자 생년월일", "비고"])
+    for i, pol in enumerate(policies):
+        ws.append(["DB", f"이름{i}", "", "20일", pol, VISA, "28년9월", "900101-1234567", None])
+    wb.save(path)
+
+
+def test_policy_column_variants(tmp_path, cfg):
+    f = tmp_path / "f.xlsx"
+    make_form(f, ["123456789012", "1234-5678-9012", " 123456789012 ", 123456789012, "AB12345678", "1234", None, "3.2E+11"])
+    jobs = cn.load_jobs(f, cfg)
+    assert [j.policy for j in jobs[:5]] == ["123456789012"] * 4 + ["AB12345678"]
+    assert "모양 이상(모양: ####)" in jobs[5].skip_reason
+    assert "증권번호 없음" in jobs[6].skip_reason
+    assert "#.#A+##" in jobs[7].skip_reason  # 지수 표기로 깨진 경우를 알아볼 수 있다
+    assert all("123456789012" not in j.skip_reason for j in jobs)
+
+
+def test_policy_falls_back_to_note_when_column_empty(tmp_path, cfg):
+    f = tmp_path / "f.xlsx"
+    make_form(f, [None])
+    wb = openpyxl.load_workbook(f)
+    wb.active["I2"] = "메모 123456789012"
+    wb.save(f)
+    assert cn.load_jobs(f, cfg)[0].policy == "123456789012"

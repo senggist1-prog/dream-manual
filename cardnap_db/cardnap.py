@@ -226,6 +226,11 @@ def parse_day(raw) -> int | None:
     return int(d) if d and 1 <= int(d) <= 31 else None
 
 
+def shape(v) -> str:
+    """값의 '모양'만 보여 준다(숫자=#, 글자=A). 개인정보 원문은 노출하지 않는다."""
+    return re.sub(r"[A-Za-z]", "A", re.sub(r"\d", "#", _s(v)))[:30]
+
+
 def mask_name(s: str) -> str:
     if len(s) <= 1:
         return s
@@ -278,20 +283,25 @@ def load_jobs(xlsx: str | Path, cfg: dict, sheet: str | None = None) -> list[Job
         cname, card_raw = _s(get("name")), _s(get("card"))
         if not cname and not card_raw:
             continue
-        # 증권번호: 전용 열이 있으면 그것, 없으면 비고에서 12자리 숫자를 찾는다.
-        policy = ""
-        for k in ("policy", "note"):
-            m = rx.search(_s(get(k))) if k in cols else None
+        # 증권번호: 전용 열이 있으면 그것(공백·하이픈 제거, 8~16자리 영숫자), 없으면 비고에서 12자리 숫자를 찾는다.
+        policy, raw_policy = "", _s(get("policy"))
+        if raw_policy:
+            cand = re.sub(r"[\s\-]", "", raw_policy)
+            if re.fullmatch(r"[0-9A-Za-z]{8,16}", cand):
+                policy = cand
+        if not policy and "note" in cols:
+            m = rx.search(_s(get("note")))
             if m:
                 policy = m.group(0)
-                break
         card = digits(card_raw)
         exp = parse_expiry(get("expiry"))
         # 생년월일은 앞 N자리만 보관하고 뒷자리는 즉시 버린다.
         birth = digits(get("birth"))[: int(cfg["birth_digits"])]
         reason = ""
         if not policy:
-            reason = "증권번호 없음(비고 칸 확인) - 수동 처리 필요"
+            reason = ("증권번호 칸 모양 이상(모양: " + shape(raw_policy) + ") - 수동 처리 필요" if raw_policy
+                      else ("증권번호 없음" + ("(증권번호 칸이 비어 있고 비고에서도 12자리 숫자를 못 찾음)" if "policy" in cols
+                                           else "(비고 칸에서 12자리 숫자를 못 찾음)") + " - 수동 처리 필요"))
         elif len(card) not in (15, 16):
             reason = "카드번호 자릿수 이상"
         elif cfg["luhn_check"] and not luhn_ok(card):
