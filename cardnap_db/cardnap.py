@@ -88,6 +88,7 @@ DEFAULT_CONFIG = {
     "sheet": "DB손보",
     "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력) | press(한 글자씩 누르기)
     "paste_key": ["ctrl", "v"],    # 붙여넣기 단축키. 막히면 ["shift", "insert"]
+    "close_keys": [["alt", "f4"], ["ctrl", "w"]],  # 팝업 닫는 키(앞에서부터 시도). 메인 창이 맨 앞이면 보내지 않는다
     "warmup_keys": 1,              # 입력 직전에 글자에 영향 없는 키(Shift)를 몇 번 눌러 첫 글자가 씹히는 것을 막는다
     "drop_leading_blank": False,   # 입력 뒤 맨 앞의 빈칸 한 글자를 지운다(앞에 공백이 생기는 칸용)
     "action_delay": 0.5,           # 동작 사이 대기(초)
@@ -481,27 +482,27 @@ class Driver:
             self.opened -= 1
             return
         before = chrome_window_count()
-        for attempt in (1, 2):  # 첫 키 입력이 창 전환 중에 씹힐 수 있어 한 번 더 시도
-            self.pause(self.cfg["action_delay"] + (0.5 if attempt == 2 else 0))
-            self.pg.hotkey("ctrl", "w")
+        for keys in self.cfg.get("close_keys") or [["ctrl", "w"]]:
+            if main is not None and foreground_window() == main:
+                break  # 메인 창이 맨 앞이면 더 보내지 않는다(메인이 닫힐 수 있음)
+            self.pause(self.cfg["action_delay"])
+            self.pg.hotkey(*keys)
             if before is None and fg0 is None:
                 self.pause(1.0)
-                break
-            end, closed = time.time() + 4, False
+                self.opened -= 1
+                return
+            end = time.time() + 3
             while time.time() < end:
                 self.pause(0.3)
                 now, fg = chrome_window_count(), foreground_window()
                 if (before is not None and now is not None and now < before) or (fg0 is not None and fg != fg0):
-                    closed = True
-                    break
-            if closed:
-                break
-            if main is not None and foreground_window() == main:
-                break  # 이미 메인 창이 맨 앞 - 두 번째 Ctrl+W 는 위험하니 보내지 않는다
-        else:
-            raise StepFailed(f"창이 닫히지 않았습니다(창 개수 {before}→{chrome_window_count()}, 맨 앞 창이 메인과 "
-                             f"{'같음' if foreground_window() == main else '다름'}). 팝업에 포커스가 없거나 닫기 키가 막혔을 수 있습니다")
-        self.opened -= 1
+                    self.opened -= 1
+                    return
+        if main is not None and foreground_window() == main:
+            self.opened -= 1  # 위 시도 중 팝업이 닫혀 메인 창이 앞으로 옴
+            return
+        raise StepFailed(f"창이 닫히지 않았습니다(창 개수 {before}→{chrome_window_count()}). "
+                         "닫기 키(Alt+F4, Ctrl+W)가 먹히지 않는 창입니다 - 닫기(X) 버튼 방식이 필요합니다")
 
     def close_opened(self) -> None:
         while self.opened > 0:
