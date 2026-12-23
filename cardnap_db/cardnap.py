@@ -81,7 +81,8 @@ DEFAULT_STEPS = [
 DEFAULT_CONFIG = {
     "version": CONFIG_VERSION,
     "sheet": "DB손보",
-    "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력). 보안키보드가 붙여넣기를 막으면 type
+    "input_method": "paste",       # paste(복사-붙여넣기) | type(키보드 입력) | press(한 글자씩 누르기)
+    "paste_key": ["ctrl", "v"],    # 붙여넣기 단축키. 막히면 ["shift", "insert"]
     "action_delay": 0.5,           # 동작 사이 대기(초)
     "after_open": 1.2,             # 새 창이 뜬 뒤 화면이 그려질 때까지(초)
     "after_card_tab": 1.0,
@@ -452,14 +453,28 @@ class Driver:
         while self.opened > 0:
             self.close_window()
 
+    def type_text(self, text: str, method: str | None = None, paste_key: list[str] | None = None) -> None:
+        """현재 커서가 있는 칸에 글자를 넣는다. 방법은 설정(input_method)에 따른다."""
+        method = method or self.cfg["input_method"]
+        if method == "paste":
+            self.clip.copy(text)
+            self.pause(0.3)  # 클립보드에 들어갈 시간
+            self.pg.hotkey(*(paste_key or self.cfg["paste_key"]))
+        elif method == "press":
+            for ch in text:
+                self.pg.keyDown(ch)
+                time.sleep(0.05)
+                self.pg.keyUp(ch)
+                time.sleep(0.08)
+        else:
+            self.pg.write(text, interval=0.1)
+
     def fill(self, name: str, text: str) -> None:
         self.click(name)
+        self.pause(0.3)
         self.pg.hotkey("ctrl", "a")
-        if self.cfg["input_method"] == "paste":
-            self.clip.copy(text)
-            self.pg.hotkey("ctrl", "v")
-        else:
-            self.pg.write(text, interval=0.05)
+        self.type_text(text)
+        self.pause(0.3)
 
     def wait_image(self, name: str, timeout: float) -> bool | None:
         """기록해 둔 팝업 이미지가 화면에 나타나는지. 이미지를 기록하지 않았으면 None."""
@@ -735,6 +750,57 @@ def cmd_verify(args) -> None:
     print("끝났습니다. 어긋나면 setup.bat 을 다시 하세요.")
 
 
+PROBE_METHODS = [
+    ("붙여넣기 (Ctrl+V)", "paste", ["ctrl", "v"]),
+    ("붙여넣기 (Shift+Insert)", "paste", ["shift", "insert"]),
+    ("키보드 입력 (천천히)", "type", None),
+    ("키보드 입력 (한 글자씩 누르기)", "press", None),
+]
+
+
+def apply_probe_choice(cfg: dict, choice: int) -> dict:
+    """probe 에서 성공한 방법 번호(1~4)를 설정에 반영한다."""
+    _, method, key = PROBE_METHODS[choice - 1]
+    cfg["input_method"] = method
+    if key:
+        cfg["paste_key"] = key
+    return cfg
+
+
+def cmd_probe(args) -> None:
+    """증권번호 칸에 시험 숫자를 여러 방법으로 넣어 보고, 어떤 방법이 먹는지 알아내 설정에 저장한다."""
+    set_dpi_aware()
+    cfg = load_cfg()
+    if "policy_field" not in cfg["points"]:
+        sys.exit("먼저 setup.bat 으로 화면 위치를 기록하세요.")
+    drv = Driver(cfg)
+    test = "123456789012"
+    print("증권번호 입력칸에 시험 숫자(123456789012)를 4가지 방법으로 차례로 넣어 봅니다.")
+    print("크롬(증권번호 입력 화면)을 앞으로 가져오고, 칸에 숫자가 들어가는지 지켜보세요. 검색은 누르지 않습니다.")
+    drv.pause(cfg["start_delay"])
+    for i, (label, method, key) in enumerate(PROBE_METHODS, start=1):
+        print(f"  방법 {i}: {label}")
+        drv.click("policy_field")
+        drv.pause(0.3)
+        drv.pg.hotkey("ctrl", "a")
+        drv.pg.press("delete")
+        drv.pause(0.3)
+        drv.type_text(test, method, key)
+        drv.pause(3.0)
+    drv.pg.hotkey("ctrl", "a")
+    drv.pg.press("delete")
+    drv.cleanup()
+    while True:
+        a = input("\n숫자가 칸에 들어간 방법의 번호(1~4)를 입력하세요. 하나도 안 들어갔으면 0 > ").strip()
+        if a in ("0", "1", "2", "3", "4"):
+            break
+    if a == "0":
+        print("모든 방법이 막혔습니다. 전산의 키보드 보안 프로그램이 가짜 입력을 막는 것으로 보입니다. 개발자에게 알려 주세요.")
+        return
+    save_cfg(apply_probe_choice(cfg, int(a)))
+    print(f"방법 {a}({PROBE_METHODS[int(a) - 1][0]})로 설정을 저장했습니다. practice.bat 을 다시 실행하세요.")
+
+
 def _select(jobs: list[Job], day: int | None, limit: int | None) -> list[Job]:
     if day:
         jobs = [j for j in jobs if j.pay_day == day]
@@ -812,6 +878,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--countdown", type=int, default=8)
     p.set_defaults(fn=cmd_learn)
     sub.add_parser("verify", help="기록한 위치 확인").set_defaults(fn=cmd_verify)
+    sub.add_parser("probe", help="입력 방법 시험(어떤 방법이 먹히는지 찾아 저장)").set_defaults(fn=cmd_probe)
     for name, fn, hlp in (("check", cmd_check, "엑셀 점검(화면 조작 없음)"), ("run", cmd_run, "자동 입력")):
         p = sub.add_parser(name, help=hlp)
         p.add_argument("excel")

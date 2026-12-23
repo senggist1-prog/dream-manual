@@ -54,7 +54,7 @@
 
 ## 맞춰 가야 하는 부분 (`config.json`)
 `setup.bat`을 실행하면 만들어집니다. 아래 값은 실제 화면에 맞게 조정합니다.
-- `input_method`: `paste`가 안 먹히면(보안 키보드) `type`으로 바꿉니다.
+- `input_method`, `paste_key`: 글자가 안 들어가면 `probe.bat`을 실행하세요. 4가지 방법을 시험해 되는 방법을 자동으로 저장합니다.
 - `after_approve`, `after_receipt`, `after_open`: 전산이 느려서 화면이 늦게 뜰 때 늘립니다.
 - `expiry_format`(유효기간 입력 형식), `birth_digits`(생년월일 자릿수).
 

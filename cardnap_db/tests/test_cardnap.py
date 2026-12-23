@@ -246,3 +246,12 @@ def test_old_config_version_is_ignored(tmp_path, monkeypatch, capsys):
     c = cn.load_cfg()
     assert c["points"] == {} and c["steps"]
     assert "setup.bat" in capsys.readouterr().out
+
+
+def test_probe_choice_updates_config():
+    c = cn.apply_probe_choice(cn.load_cfg(), 2)
+    assert c["input_method"] == "paste" and c["paste_key"] == ["shift", "insert"]
+    c = cn.apply_probe_choice(cn.load_cfg(), 4)
+    assert c["input_method"] == "press"
+    c = cn.apply_probe_choice(cn.load_cfg(), 3)
+    assert c["input_method"] == "type"
