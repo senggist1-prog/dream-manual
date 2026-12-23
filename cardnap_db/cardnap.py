@@ -360,6 +360,16 @@ def chrome_window_count() -> int | None:
         return None
 
 
+def foreground_window() -> int | None:
+    """지금 맨 앞에 있는 창의 번호(윈도우 전용). 새 창이 뜨면 이 번호가 바뀐다."""
+    if os.name != "nt":
+        return None
+    try:
+        return int(ctypes.windll.user32.GetForegroundWindow())
+    except Exception:
+        return None
+
+
 class Driver:
     """실제 마우스·키보드 조작. 테스트에서는 같은 메서드를 가진 가짜로 바꿔 끼운다."""
 
@@ -399,39 +409,43 @@ class Driver:
         self.pg.click(*self._pt(name))
 
     def click_open(self, name: str) -> None:
-        """누르면 새 창이 떠야 하는 버튼. 새 창이 안 뜨면 더 진행하지 않고 멈춘다."""
-        before = chrome_window_count()
+        """누르면 새 창이 떠야 하는 버튼. 새 창이 안 뜨면 더 진행하지 않고 멈춘다.
+        새 창 판정: 크롬/엣지 창 개수가 늘었거나, 맨 앞 창이 바뀌었으면 뜬 것으로 본다."""
+        before, fg0 = chrome_window_count(), foreground_window()
         self.click(name)
-        if before is None:
+        if before is None and fg0 is None:  # 윈도우가 아닌 환경: 시간만 기다린다
             self.pause(self.cfg["after_open"] + 1.5)
             self.opened += 1
             return
-        end = time.time() + self.cfg["open_timeout"]
+        end, now, fg = time.time() + self.cfg["open_timeout"], before, fg0
         while time.time() < end:
             self.pause(0.3)
-            if chrome_window_count() > before:
+            now, fg = chrome_window_count(), foreground_window()
+            if (before is not None and now is not None and now > before) or (fg0 is not None and fg != fg0):
                 self.pause(self.cfg["after_open"])
                 self.opened += 1
                 return
-        raise StepFailed("새 창이 열리지 않았습니다(버튼 위치 또는 입력값 확인 필요)")
+        raise StepFailed(f"새 창이 열리지 않았습니다(창 개수 {before}→{now}, 맨 앞 창 변화 "
+                         f"{'있음' if fg != fg0 else '없음'}). 버튼 위치·증권번호·검색 결과를 확인하세요")
 
     def close_window(self) -> None:
         """Ctrl+W 로 맨 앞 창을 닫는다. 이 건에서 연 창이 없으면 메인 창이 닫힐 수 있어 하지 않는다."""
         if self.opened <= 0:
             raise StepFailed("닫을 팝업창이 없어 창 닫기를 건너뜀(안전장치)")
-        before = chrome_window_count()
+        before, fg0 = chrome_window_count(), foreground_window()
         self.pause(self.cfg["action_delay"])
         self.pg.hotkey("ctrl", "w")
-        if before is not None:
+        if before is None and fg0 is None:
+            self.pause(1.0)
+        else:
             end = time.time() + 5
             while time.time() < end:
                 self.pause(0.3)
-                if chrome_window_count() < before:
+                now, fg = chrome_window_count(), foreground_window()
+                if (before is not None and now is not None and now < before) or (fg0 is not None and fg != fg0):
                     break
             else:
                 raise StepFailed("창이 닫히지 않았습니다")
-        else:
-            self.pause(1.0)
         self.opened -= 1
 
     def close_opened(self) -> None:
