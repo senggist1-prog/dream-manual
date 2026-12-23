@@ -90,7 +90,7 @@ class FakeDriver:
 
     def __init__(self, images=None, answers=None, open_fails=False):
         self.images, self.answers, self.open_fails = images or {}, list(answers or []), open_fails
-        self.actions, self.opened = [], 0
+        self.actions, self.opened, self.checked = [], 0, []
 
     def begin_job(self):
         self.opened = 0
@@ -121,6 +121,7 @@ class FakeDriver:
         self.actions.append(("fill", name, text))
 
     def wait_image(self, name, timeout):
+        self.checked.append(name)
         return self.images.get(name)
 
     def ask(self, msg, buttons):
@@ -129,6 +130,12 @@ class FakeDriver:
 
 
 OK_IMAGES = {"approve_ok": True, "receipt_ok": True}
+
+
+def enable_approve_check(cfg):
+    for st in cfg["steps"]:
+        if st["do"] == "check" and st["image"] == "approve_ok":
+            st["enabled"] = True
 
 
 def clicks(drv):
@@ -177,6 +184,7 @@ def test_second_close_step_when_enabled(tmp_path, cfg, prog):
 
 
 def test_never_clicks_receipt_when_approval_unverified_and_user_says_fail(tmp_path, cfg, prog):
+    enable_approve_check(cfg)
     drv = FakeDriver({"approve_ok": None}, answers=["실패-한도/잔액", "정리했음, 다음 건"])
     res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
     assert res[0]["결과"] == cn.S_TEMP and "승인이 이미 진행" in res[0]["상세"]
@@ -234,6 +242,7 @@ def test_confirm_first_can_skip_and_stop(tmp_path, cfg, prog):
 
 
 def test_stops_after_consecutive_failures(tmp_path, cfg, prog):
+    enable_approve_check(cfg)
     cfg["max_consecutive_fail"] = 2
     drv = FakeDriver({"approve_ok": None}, answers=["실패-카드정보", "정리했음, 다음 건"] * 3)
     res = cn.run_jobs(three_jobs(tmp_path, cfg), cfg, drv, True, {}, "202612", confirm_first=0)
@@ -345,3 +354,27 @@ def test_old_saved_expiry_format_is_migrated_once(tmp_path, monkeypatch):
     # 사용자가 이후 직접 바꾼 값(settings_rev 최신)은 건드리지 않는다
     (tmp_path / "config.json").write_text('{"version": 2, "settings_rev": 2, "expiry_format": "MMYY"}', encoding="utf-8")
     assert cn.load_cfg()["expiry_format"] == "MMYY"
+
+
+def test_default_flow_has_no_approve_check_but_still_checks_receipt_popup(tmp_path, cfg, prog):
+    drv = FakeDriver({"receipt_ok": True})
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_OK
+    assert drv.checked == ["receipt_ok"]  # 카드승인 뒤 확인은 없고, 영수 팝업만 확인
+    assert clicks(drv).index("approve_btn") + 1 == clicks(drv).index("receipt_btn")  # 곧바로 [보험료영수]
+
+
+def test_missing_receipt_popup_goes_to_human(tmp_path, cfg, prog):
+    drv = FakeDriver({"receipt_ok": False}, answers=["실패-기타", "정리했음, 다음 건"])
+    res = cn.run_jobs(three_jobs(tmp_path, cfg)[:1], cfg, drv, True, {}, "202612", confirm_first=0)
+    assert res[0]["결과"] == cn.S_MANUAL and "승인이 이미 진행" in res[0]["상세"]
+    assert "popup_ok_btn" not in clicks(drv)
+
+
+def test_migration_disables_old_approve_check(tmp_path, monkeypatch):
+    monkeypatch.setattr(cn, "CONFIG_PATH", tmp_path / "config.json")
+    steps = [{"do": "check", "image": "approve_ok", "desc": "x"}, {"do": "check", "image": "receipt_ok", "desc": "y"}]
+    (tmp_path / "config.json").write_text(
+        __import__("json").dumps({"version": 2, "settings_rev": 2, "steps": steps}), encoding="utf-8")
+    saved = cn.load_cfg()["steps"]
+    assert saved[0]["enabled"] is False and saved[1].get("enabled", True) is True

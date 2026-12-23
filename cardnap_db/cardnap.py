@@ -39,7 +39,7 @@ CONFIG_PATH = BASE / "config.json"
 PROGRESS_PATH = BASE / "progress.json"
 IMAGES_DIR = BASE / "images"
 CONFIG_VERSION = 2
-SETTINGS_REV = 2  # 기본값이 바뀔 때 올린다(예전 config.json 의 값을 한 번만 옮겨 준다)
+SETTINGS_REV = 3  # 기본값이 바뀔 때 올린다(예전 config.json 의 값을 한 번만 옮겨 준다)
 
 # ---- 결과 분류 -------------------------------------------------------------
 S_OK = "승인완료"
@@ -69,7 +69,8 @@ DEFAULT_STEPS = [
      "ask": "카드 입력 화면에 생년월일(또는 사업자번호) 입력칸이 있습니까?", "enabled": False},
     {"do": "commit", "at": "approve_btn", "desc": "⑦ [카드승인] 버튼 (실제 결제가 일어나는 버튼)"},
     {"do": "wait", "sec": "after_approve"},
-    {"do": "check", "image": "approve_ok", "desc": "카드승인 결과"},
+    # DB손보는 [카드승인] 뒤에 별도 팝업이 없어서 기본은 끔. 구분되는 화면이 생기면 enabled 를 true 로.
+    {"do": "check", "image": "approve_ok", "desc": "카드승인 결과", "enabled": False},
     {"do": "click", "at": "receipt_btn", "desc": "⑧ [보험료영수] 버튼"},
     {"do": "wait", "sec": "after_receipt"},
     {"do": "check", "image": "receipt_ok", "desc": "\"수납처리 되었습니다.\" 팝업"},
@@ -120,10 +121,14 @@ def load_cfg() -> dict:
     if CONFIG_PATH.exists():
         saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         if saved.get("version") == CONFIG_VERSION:
-            if saved.get("settings_rev", 1) < SETTINGS_REV:  # 예전 기본값(MMYY)을 DB손보 형식으로 한 번만 바꿔 준다
-                if saved.get("expiry_format") == "MMYY":
-                    saved["expiry_format"] = "YYYYMM"
-                saved["settings_rev"] = SETTINGS_REV
+            rev = saved.get("settings_rev", 1)
+            if rev < 2 and saved.get("expiry_format") == "MMYY":  # 예전 기본값을 DB손보 형식으로 한 번만 바꿔 준다
+                saved["expiry_format"] = "YYYYMM"
+            if rev < 3:  # [카드승인] 뒤 팝업이 없으므로 승인 결과 확인 단계를 끈다
+                for st in saved.get("steps", []):
+                    if st.get("do") == "check" and st.get("image") == "approve_ok":
+                        st["enabled"] = False
+            saved["settings_rev"] = SETTINGS_REV
             cfg.update(saved)
         else:
             print("※ 프로그램이 바뀌어 예전 설정(config.json)을 쓸 수 없습니다. setup.bat 을 다시 실행하세요.")
